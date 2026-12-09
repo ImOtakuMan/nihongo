@@ -1,0 +1,38 @@
+# Nihongo — nauka słówek
+
+Aplikacja do nauki japońskich słówek z lekcji 1–16 (Minna no Nihongo), zrobiona jako instalowana aplikacja webowa (PWA). Działa na komputerze i telefonie, także bez internetu. Postęp jest zapisany na urządzeniu (localStorage).
+
+## Zakładki
+
+- **Start**: co dziś do zrobienia, seria dni nauki.
+- **Fiszki**: powtórki rozłożone w czasie. Znane słówka wracają coraz rzadziej, błędne szybko wracają. Odpowiadasz na trzy sposoby: wpisując, wybierając z 4 albo klikając „Znam / Nie znam”. Po odpowiedzi widać przykładowe zdanie. Słówka, które sprawiały kłopot, idą na początek powtórki, wracają częściej i można je przećwiczyć osobno przyciskiem „Utrwal trudne”.
+- **Quiz**: losowy test z wybranych lekcji, wynik i lista błędów.
+- **Mini okno**: małe okienko (w Edge/Chrome zawsze na wierzchu), które co X minut pokazuje słówko i wysyła powiadomienie Windows.
+- **Słówka**: lista i wyszukiwarka z przykładowym zdaniem przy każdym słówku, dodawanie własnych słówek.
+- **Gramatyka**: notatki z plików GRAMATYKA do każdej lekcji (z furiganą i odsłuchem przykładów) oraz ćwiczenia z partykuł (ok. 160 zdań, częściej wracają te z błędem).
+- **Postępy**: wykres 14 dni, trafność, stan kart, postęp lekcji.
+- **Ustawienia**: lekcje, kierunek, limit nowych, kopia postępu (eksport/import między urządzeniami).
+
+## Odpowiedzi po japońsku
+
+Przyjmowane są rōmaji, kana i kanji. Aplikacja wybacza długie samogłoski (`benkyou`, `benkyo`, `benkyō`), zapis `si/shi`, `tu/tsu`, nawiasy typu „(na)”. Pod polem widać podgląd rōmaji zamienionego na hiraganę. Gdy aplikacja się pomyli, kliknij „Miałem rację”.
+
+## Skróty
+
+- `Enter`: sprawdź / dalej
+- `1`–`4`: wybór odpowiedzi
+- `←` / `→` albo `1` / `2`: Nie znam / Znam
+
+## Uruchomienie lokalne
+
+```
+uv run --no-project python -m http.server 8765
+```
+
+Potem http://localhost:8765. Żeby zainstalować aplikację na telefonie, strona musi być pod adresem https (np. GitHub Pages).
+
+## Dane
+
+- `vocab.js`: słówka, `grammar.js`: notatki z gramatyki, `particles.js`: ćwiczenia z partykuł, `sentences.js`: przykładowe zdania (zapis `漢字[かな]` to furigana).
+
+`vocab.js` i `grammar.js` powstały z plików `SŁÓWKA-*.docx` i PDF-ów z folderu „Lekcje jepońskiego/Zbiór lekcji”.
