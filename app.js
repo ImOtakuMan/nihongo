@@ -26,6 +26,8 @@
     return { v: 1, settings: { ...DEFAULTS, ...(s.settings || {}) }, cards: s.cards || {}, days: s.days || {}, custom: s.custom || [], parts: s.parts || {}, tests: s.tests || {}, groups: s.groups || [], notes: s.notes || [], stickies: s.stickies || [] };
   }
   let state = load();
+  // Stan synchronizacji musi istnieć, zanim pierwszy raz wywołamy save() (np. na nowym urządzeniu).
+  let syncTimer = null, syncApplying = false, syncLast = { ok: null, msg: '' };
   function save() { localStorage.setItem(KEY, JSON.stringify(state)); if (typeof scheduleSync === 'function') scheduleSync(); }
   buildWords();
   if (!state.settings.lessons) { state.settings.lessons = LESSONS(); save(); }
@@ -1471,7 +1473,6 @@
   }
 
   // ---------- Synchronizacja (GitHub Gist, szyfrowane hasłem) ----------
-  let syncTimer = null, syncApplying = false, syncLast = { ok: null, msg: '' };
   const BUSY_ROUTES = new Set(['fiszki', 'quiz', 'testy', 'mini']);
   function applySynced(merged) {
     syncApplying = true;
