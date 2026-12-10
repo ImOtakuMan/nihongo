@@ -10,10 +10,14 @@ Aplikacja do nauki japońskich słówek z lekcji 1–16 (Minna no Nihongo), zrob
 - **Testy**: dwa stałe testy do każdej lekcji (słownictwo; gramatyka i partykuły, zaliczenie od 80%) oraz dwa egzaminy próbne w stylu JLPT N5 (słownictwo, gramatyka, czytanie, słuchanie). Najlepszy wynik jest zapamiętany.
 - **Randomki** (ikona 窓 w rogu): małe okienko (w Edge/Chrome zawsze na wierzchu), które co X minut pokazuje losowe słówko z wybranych lekcji lub grup i wysyła powiadomienie Windows.
 - **Słówka**: lista i wyszukiwarka z przykładowym zdaniem przy każdym słówku, dodawanie własnych słówek i grupy słówek (📁), których można się uczyć w Fiszkach, Quizie i Randomkach.
-- **Gramatyka**: notatki z plików GRAMATYKA do każdej lekcji (z furiganą i odsłuchem przykładów, w lekcji 14 ściągawka formy て) oraz ćwiczenia z partykuł (ok. 160 zdań, częściej wracają te z błędem).
+- **Gramatyka**: notatki z plików GRAMATYKA do każdej lekcji (z furiganą i odsłuchem przykładów, w lekcji 14 ściągawka formy て, ramki „Prościej” z wyjaśnieniami), ćwiczenia z partykuł (ok. 160 zdań, częściej wracają te z błędem) i trener odmiany czasowników (forma て; formy ない, słownikowa i た czekają na lekcje 17–19).
 - **Notatki**: karteczki samoprzylepne (5 kolorów, zapisują się same; 📌 przypina karteczkę na ekranie — przeciąga się ją za taśmę i zostaje na każdej zakładce; szybka karteczka przyciskiem 📝 w rogu z każdego miejsca) i dłuższe notatki, które można przypisać do lekcji — widać je wtedy pod gramatyką tej lekcji.
 - **Postępy**: wykres 14 dni, trafność, stan kart, postęp lekcji.
-- **Ustawienia**: motyw (auto, jasny, ciemny; szybki przełącznik ☾/☀ w rogu), lekcje, kierunek, limit nowych, kopia postępu (eksport/import między urządzeniami).
+- **Ustawienia**: motyw (auto, jasny, ciemny; szybki przełącznik ☾/☀ w rogu), lekcje, kierunek, limit nowych, imię do powitania, synchronizacja między urządzeniami, kopia postępu (eksport/import między urządzeniami).
+
+## Synchronizacja
+
+Opcjonalna, przez prywatnego Gista na koncie GitHub (`sync.js`). Dane są szyfrowane na urządzeniu: AES-256-GCM, klucz z hasła przez PBKDF2-SHA256 (600 000 rund), trzymany w IndexedDB jako nieeksportowalny. Na GitHub trafia tylko szyfrogram. Token potrzebuje wyłącznie uprawnienia `gist`. Łączenie jest trójstronne (ostatnia wspólna wersja + urządzenie + chmura), więc zmiany z obu urządzeń się zachowują, a usunięte rzeczy nie wracają. Motyw i podobne ustawienia zostają osobno na każdym urządzeniu.
 
 ## Odpowiedzi po japońsku
 

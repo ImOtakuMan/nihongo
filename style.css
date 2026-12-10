@@ -374,8 +374,10 @@ html[data-theme=dark] .sticky { filter: brightness(.88) saturate(.9); }
 .spin.small { right: 6px; top: 2px; font-size: 13px; }
 .sticky:hover .spin, .sticky:focus-within .spin, .spin.on { opacity: 1; } .spin.on { filter: none; }
 #pins { position: fixed; inset: 0; z-index: 25; pointer-events: none; }
-.sticky.pinned { position: absolute; pointer-events: auto; width: clamp(160px, 15vw, 240px); min-height: 150px; transform: rotate(-1.5deg);
-  left: calc(var(--x) * (100vw - clamp(160px, 15vw, 240px))); top: calc(var(--y) * (100vh - 160px)); }
+.sticky.pinned { --pw: clamp(160px, 15vw, 240px); --ph: 160px; position: absolute; pointer-events: auto; width: var(--pw); min-height: 150px; transform: rotate(-1.5deg);
+  left: calc(var(--x) * (100vw - var(--pw))); top: calc(var(--y) * (100vh - var(--ph))); }
+.sticky.pinned.sized { height: var(--ph); min-height: 0; }
+.sticky.pinned.sized .stext { min-height: 0; }
 .sticky.pinned::before { display: none; }
 .sticky.pinned .stext { min-height: 100px; font-size: 16px; }
 .stape { position: absolute; top: -10px; left: 50%; width: 70%; height: 22px; transform: translateX(-50%) rotate(-2deg); background: rgba(255,255,255,.6);
@@ -389,7 +391,7 @@ html[data-theme=dark] .sticky { filter: brightness(.88) saturate(.9); }
 .pbar button:hover { background: rgba(0,0,0,.08); }
 .sticky.pinned.min { min-height: 0; padding: 14px 52px 10px 12px; width: clamp(140px, 12vw, 200px); }
 .pmin { font: 14px/1.3 "Segoe Print", "Comic Sans MS", var(--jp), cursive; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: grab; touch-action: none; }
-@media (max-width: 759px) { .sticky.pinned { width: 150px; min-height: 120px; left: calc(var(--x) * (100vw - 150px)); top: calc(var(--y) * (100vh - 200px)); } .sticky.pinned .stext { min-height: 70px; font-size: 14px; } }
+@media (max-width: 759px) { .sticky.pinned:not(.sized) { --pw: 150px; --ph: 200px; min-height: 120px; } .sticky.pinned .stext { min-height: 70px; font-size: 14px; } }
 
 /* ściągawka z oznaczeniami we wzorach gramatyki */
 .legend { background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
@@ -408,3 +410,106 @@ table.tiptbl { border-collapse: collapse; margin: 6px 0; width: 100%; }
 table.tiptbl th, table.tiptbl td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
 table.tiptbl th { background: var(--soft); font-size: 13px; }
 table.tiptbl td.jp { font-size: 17px; }
+
+/* zmiana rozmiaru przypiętej karteczki: róg w prawym dolnym rogu */
+.pres { position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; cursor: nwse-resize; touch-action: none; opacity: .45;
+  background: linear-gradient(135deg, transparent 50%, rgba(0,0,0,.25) 50%, rgba(0,0,0,.25) 58%, transparent 58%, transparent 70%, rgba(0,0,0,.25) 70%, rgba(0,0,0,.25) 78%, transparent 78%); border-bottom-right-radius: 16px; }
+.sticky.pinned:hover .pres { opacity: .9; }
+.sticky.pinned .sdate { display: none; }
+.sbig { position: absolute; top: 4px; right: 52px; border: 0; background: none; font-size: 15px; cursor: pointer; opacity: 0; padding: 2px; color: rgba(43,38,32,.6); }
+.sticky:hover .sbig, .sticky:focus-within .sbig { opacity: 1; }
+@media (hover: none) { .sbig, .spin, .sx { opacity: .6; } }
+
+/* ---------- tablica notatek (kartki z notesu) ---------- */
+.nboard { position: relative; display: flex; flex-direction: column; gap: 10px; min-height: 340px; }
+.nplus { position: absolute; top: 14px; right: 14px; width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--ink); background: var(--paper);
+  color: var(--ink); font-size: 28px; line-height: 1; cursor: pointer; display: grid; place-items: center; transition: transform .2s, background .2s; }
+.nplus:hover { transform: rotate(90deg); background: var(--accent); border-color: var(--accent); color: #fff; }
+.nfilters { margin-right: 56px; }
+.npages { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 22px 18px; padding: 14px 2px 6px; }
+.npage { position: relative; aspect-ratio: 3 / 4; text-align: left; font: inherit; cursor: pointer; border: 1px solid #d9d1c2; border-radius: 2px 2px 6px 6px;
+  color: #2b2620; padding: 26px 12px 10px; display: flex; flex-direction: column; gap: 6px; overflow: hidden;
+  background: linear-gradient(90deg, transparent 22px, rgba(200,64,47,.35) 22px, rgba(200,64,47,.35) 23px, transparent 23px),
+    repeating-linear-gradient(180deg, #fffdf6 0 25px, #dfe7f1 25px 26px);
+  background-position: 0 0, 0 52px; box-shadow: 0 2px 3px rgba(0,0,0,.06), 0 8px 18px rgba(0,0,0,.1); transition: transform .2s, box-shadow .2s; }
+.npage::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 14px; background: #fffdf6;
+  -webkit-mask: radial-gradient(circle at 10px 0, transparent 6px, #000 6.5px) 0 0 / 20px 14px repeat-x; mask: radial-gradient(circle at 10px 0, transparent 6px, #000 6.5px) 0 0 / 20px 14px repeat-x; }
+.npage:nth-child(3n+1) { transform: rotate(-1deg); } .npage:nth-child(3n+2) { transform: rotate(.8deg); }
+.npage:hover { transform: translateY(-4px) rotate(0); box-shadow: 0 6px 10px rgba(0,0,0,.08), 0 18px 32px rgba(0,0,0,.16); }
+html[data-theme=dark] .npage { filter: brightness(.86) saturate(.9); border-color: #6b6358; }
+.nptitle { font: 700 16px/1.35 "Segoe Print", "Bradley Hand", "Comic Sans MS", var(--jp), cursive; padding: 0 0 6px 16px; border-bottom: 2px solid rgba(200,64,47,.5);
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+.npbody { flex: 1; padding-left: 16px; font: 13px/26px "Segoe Print", "Comic Sans MS", var(--jp), cursive; color: #4a443c; overflow: hidden; white-space: pre-line; }
+.npfoot { display: flex; align-items: center; gap: 6px; font-size: 11px; color: rgba(43,38,32,.55); }
+.nempty { grid-column: 1 / -1; padding: 30px 0; text-align: center; }
+@media (max-width: 480px) { .npages { grid-template-columns: 1fr 1fr; gap: 16px 12px; } .npbody { font-size: 12px; } }
+
+/* powiększona notatka / karteczka */
+.zback { position: fixed; inset: 0; z-index: 40; background: rgba(20,16,12,.5); }
+.zbox { position: fixed; z-index: 41; left: 50%; top: 50%; translate: -50% -50%; transform-origin: 0 0; display: flex; flex-direction: column; gap: 10px; }
+.znote { width: min(760px, 94vw); height: min(82vh, 720px); background: var(--paper); border-radius: 14px; padding: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+.zpage { flex: 1; display: flex; flex-direction: column; color: #2b2620; border-radius: 4px; overflow: hidden; padding: 22px 18px 10px 44px; position: relative;
+  background: linear-gradient(90deg, transparent 32px, rgba(200,64,47,.4) 32px, rgba(200,64,47,.4) 33px, transparent 33px) #fffdf6; }
+html[data-theme=dark] .zpage { filter: brightness(.9); }
+.ztitle { border: 0; border-bottom: 2px solid rgba(200,64,47,.5); background: transparent; outline: none; color: inherit; padding: 0 0 6px;
+  font: 700 24px/1.3 "Segoe Print", "Bradley Hand", "Comic Sans MS", var(--jp), cursive; }
+.ztext { flex: 1; border: 0; background: repeating-linear-gradient(180deg, transparent 0 31px, #dfe7f1 31px 32px); background-attachment: local; outline: none; resize: none; color: inherit; margin-top: 6px; font: 17px/32px "Segoe Print", "Comic Sans MS", var(--jp), cursive; }
+.zbar { flex-wrap: wrap; }
+@media (max-width: 480px) { .zbar .muted { display: none; } }
+.zsticky { width: min(520px, 92vw); height: min(480px, 70vh); transform: none; padding: 22px 18px 14px; border-radius: 4px 4px 22px 4px; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+.zsticky::before { width: 90px; height: 24px; top: -12px; }
+.zsticky .stext { font-size: 22px; }
+.zsticky .scol { position: static; opacity: 1; }
+.zsticky:hover { transform: none; }
+
+/* płynne przejścia między zakładkami */
+@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
+#view.vin { animation: vt-in .22s cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) { #view.vin { animation: none; } }
+
+/* Słówka na telefonie: zamiast 4 kolumn (najdłuższe słowo rozpychało tabelę poza ekran)
+   każde słówko to blok: kropka, słowo i przyciski u góry, znaczenie i przykład pod spodem na całą szerokość. */
+@media (max-width: 600px) {
+  #tbl, #tbl tbody { display: block; }
+  #tbl tr { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; column-gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  #tbl td { border: 0; padding: 2px 0; min-width: 0; }
+  #tbl td:nth-child(1) { grid-column: 1; grid-row: 1; padding-top: 8px; }
+  #tbl td:nth-child(2) { grid-column: 2; grid-row: 1; white-space: normal; overflow-wrap: anywhere; }
+  #tbl td:nth-child(3) { grid-column: 1 / -1; grid-row: 2; padding-left: 22px; }
+  #tbl td:nth-child(4) { grid-column: 3; grid-row: 1; }
+  #tbl .example { overflow-wrap: anywhere; }
+}
+
+/* trener odmiany */
+.chip.locked { opacity: .55; cursor: help; }
+.odm { display: flex; flex-direction: column; gap: 14px; }
+.odm-q { text-align: center; display: flex; flex-direction: column; gap: 4px; }
+.odm-w { font-size: 40px; line-height: 1.6; }
+.odm-w rt { font-size: 40%; }
+.odm-ask { margin-top: 6px; }
+.odm .pchoices { grid-template-columns: repeat(2, 1fr); }
+.odm .pchoices .btn { font-size: 20px; }
+.odm .pchoices .btn small { font-size: 11px; opacity: .5; margin-right: 4px; }
+.odm .pchoices .btn.good { border-color: #3a9a5b; background: rgba(58,154,91,.15); }
+.odm .pchoices .btn.badc { border-color: #c8402f; background: rgba(200,64,47,.12); }
+.odm-fb { border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.odm-fb.ok { background: rgba(58,154,91,.12); border: 1px solid rgba(58,154,91,.4); }
+.odm-fb.bad { background: rgba(200,64,47,.1); border: 1px solid rgba(200,64,47,.35); }
+.odm-ans { font-size: 24px; line-height: 1.8; }
+.odm-rule { font-weight: 600; }
+.odm-next { align-self: flex-end; }
+@media (min-width: 861px) { .gtiles { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 561px) and (max-width: 860px) { .gtiles { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .gtiles { grid-template-columns: 1fr 1fr; gap: 8px; } .gtile { padding: 10px; gap: 8px; } .gtile small { display: none; } .gtile .gi { width: 34px; height: 34px; font-size: 18px; } }
+.hirow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hname { border: 1px dashed var(--line); background: none; color: var(--muted); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.hname:hover { color: var(--accent); border-color: var(--accent); }
+
+/* synchronizacja */
+.syncsafe { margin: 4px 0; padding-left: 18px; line-height: 1.6; }
+.syncsteps { margin: 4px 0; padding-left: 20px; line-height: 1.7; }
+.syncsteps code { background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+.syncst { font-weight: 600; }
+.syncst.ok { color: #3a9a5b; } .syncst.bad { color: var(--accent); }
+.syncwarn { background: rgba(200,64,47,.1); border: 1px solid rgba(200,64,47,.35); border-radius: 10px; padding: 8px 12px; margin-top: 8px; }
+.btn.sdanger { color: var(--bad); border-color: var(--bad); }

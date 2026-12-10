@@ -26,7 +26,7 @@
     return { v: 1, settings: { ...DEFAULTS, ...(s.settings || {}) }, cards: s.cards || {}, days: s.days || {}, custom: s.custom || [], parts: s.parts || {}, tests: s.tests || {}, groups: s.groups || [], notes: s.notes || [], stickies: s.stickies || [] };
   }
   let state = load();
-  function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+  function save() { localStorage.setItem(KEY, JSON.stringify(state)); if (typeof scheduleSync === 'function') scheduleSync(); }
   buildWords();
   if (!state.settings.lessons) { state.settings.lessons = LESSONS(); save(); }
   window.addEventListener('storage', e => { if (e.key === KEY) { state = load(); buildWords(); if (!MINI_MODE && route() !== 'fiszki' && route() !== 'quiz') render(); } });
@@ -277,14 +277,14 @@
   const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); };
   function stickyHtml(n, editable = true) {
     return `<div class="sticky c-${n.color}" data-sid="${n.id}" style="--rot:${(parseInt(n.id.slice(-2), 36) % 7) - 3}deg">
-      ${editable ? `<button class="sx" data-sdel="${n.id}" title="Odklej karteczkę">×</button><button class="spin ${n.pin ? 'on' : ''}" data-spin="${n.id}" title="${n.pin ? 'Odepnij z ekranu' : 'Przypnij na ekranie (potem przeciągnij za taśmę)'}">📌</button>
+      ${editable ? `<button class="sx" data-sdel="${n.id}" title="Odklej karteczkę">×</button><button class="sbig" data-sbig="${n.id}" title="Powiększ karteczkę">⤢</button><button class="spin ${n.pin ? 'on' : ''}" data-spin="${n.id}" title="${n.pin ? 'Odepnij z ekranu' : 'Przypnij na ekranie (potem przeciągnij za taśmę)'}">📌</button>
       <textarea class="stext" data-stext="${n.id}" placeholder="Napisz coś…" maxlength="600">${esc(n.text)}</textarea>
       <div class="scol">${STICKY_COLORS.map(([c, l]) => `<button class="c-${c} ${c === n.color ? 'on' : ''}" data-scol="${c}" title="${l}"></button>`).join('')}</div>`
       : `<button class="spin small ${n.pin ? 'on' : ''}" data-hpin="${n.id}" title="${n.pin ? 'Odepnij z ekranu' : 'Przypnij na ekranie'}">📌</button><div class="stext ro">${nl2br(n.text) || '<span class="muted">pusta</span>'}</div>`}
       <div class="sdate">${fmtDate(n.at)}</div></div>`;
   }
   function bindStickies(root, redraw) {
-    root.querySelectorAll('[data-stext]').forEach(t => t.oninput = () => { const n = state.stickies.find(x => x.id === t.dataset.stext); if (n) { n.text = t.value; saveSoon(); const o = document.querySelector(`[data-ptext="${n.id}"]`); if (o) o.value = t.value; } });
+    root.querySelectorAll('[data-stext]').forEach(t => t.oninput = () => { const n = state.stickies.find(x => x.id === t.dataset.stext); if (n) { n.text = t.value; n.up = Date.now(); saveSoon(); const o = document.querySelector(`[data-ptext="${n.id}"]`); if (o) o.value = t.value; } });
     root.querySelectorAll('[data-scol]').forEach(b => b.onclick = () => { const id = b.closest('[data-sid]').dataset.sid, n = state.stickies.find(x => x.id === id); n.color = b.dataset.scol; save(); redraw(); });
     root.querySelectorAll('[data-spin]').forEach(b => b.onclick = () => { togglePin(b.dataset.spin); redraw(); });
     root.querySelectorAll('[data-sdel]').forEach(b => b.onclick = () => {
@@ -306,16 +306,31 @@
     let layer = document.getElementById('pins');
     if (!layer) { layer = document.createElement('div'); layer.id = 'pins'; document.body.appendChild(layer); }
     const pinned = (state.stickies || []).filter(n => n.pin);
-    layer.innerHTML = pinned.map(n => `<div class="sticky pinned c-${n.color} ${n.pin.min ? 'min' : ''}" data-pid="${n.id}" style="--x:${n.pin.x};--y:${n.pin.y}">
+    layer.innerHTML = pinned.map(n => `<div class="sticky pinned c-${n.color} ${n.pin.min ? 'min' : ''} ${n.pin.w && !n.pin.min ? 'sized' : ''}" data-pid="${n.id}" style="--x:${n.pin.x};--y:${n.pin.y};${n.pin.w && !n.pin.min ? `--pw:${Math.round(Math.min(n.pin.w, innerWidth * (innerWidth < 760 ? .6 : .9)))}px;--ph:${Math.round(Math.min(n.pin.h, innerHeight * .6))}px` : ''}">
       <div class="stape" title="Przeciągnij, żeby przesunąć"></div>
       <div class="pbar"><button data-pmin="${n.id}" title="${n.pin.min ? 'Rozwiń' : 'Zwiń'}">${n.pin.min ? '▢' : '–'}</button><button data-punpin="${n.id}" title="Odepnij z ekranu (karteczka zostaje w Notatkach)">×</button></div>
       ${n.pin.min ? `<div class="pmin">${esc(n.text.split('\n')[0].slice(0, 40)) || '…'}</div>` : `<textarea class="stext" data-ptext="${n.id}" placeholder="Napisz coś…" maxlength="600">${esc(n.text)}</textarea>
-      <div class="scol">${STICKY_COLORS.map(([c, l]) => `<button class="c-${c} ${c === n.color ? 'on' : ''}" data-pcol="${c}" title="${l}"></button>`).join('')}</div>`}</div>`).join('');
+      <div class="scol">${STICKY_COLORS.map(([c, l]) => `<button class="c-${c} ${c === n.color ? 'on' : ''}" data-pcol="${c}" title="${l}"></button>`).join('')}</div>
+      <div class="pres" title="Przeciągnij, żeby zmienić rozmiar"></div>`}</div>`).join('');
     const find = id => state.stickies.find(x => x.id === id);
-    layer.querySelectorAll('[data-ptext]').forEach(t => t.oninput = () => { find(t.dataset.ptext).text = t.value; saveSoon(); const o = document.querySelector(`[data-stext="${t.dataset.ptext}"]`); if (o) o.value = t.value; });
+    layer.querySelectorAll('[data-ptext]').forEach(t => t.oninput = () => { { const n = find(t.dataset.ptext); n.text = t.value; n.up = Date.now(); } saveSoon(); const o = document.querySelector(`[data-stext="${t.dataset.ptext}"]`); if (o) o.value = t.value; });
     layer.querySelectorAll('[data-pcol]').forEach(b => b.onclick = () => { find(b.closest('[data-pid]').dataset.pid).color = b.dataset.pcol; save(); renderPins(); });
     layer.querySelectorAll('[data-pmin]').forEach(b => b.onclick = () => { const n = find(b.dataset.pmin); n.pin.min = !n.pin.min; save(); renderPins(); });
     layer.querySelectorAll('[data-punpin]').forEach(b => b.onclick = () => { find(b.dataset.punpin).pin = null; save(); renderPins(); if (['home', 'notatki'].includes(route())) render(); });
+    layer.querySelectorAll('.pres').forEach(h => h.onpointerdown = e => {
+      const el = h.closest('[data-pid]'), n = find(el.dataset.pid), r = el.getBoundingClientRect();
+      el.classList.add('drag', 'sized'); el.parentNode.appendChild(el); h.setPointerCapture(e.pointerId);
+      h.onpointermove = ev => {
+        n.pin.w = Math.round(Math.min(innerWidth - r.left - 8, Math.max(140, ev.clientX - r.left)));
+        n.pin.h = Math.round(Math.min(innerHeight - r.top - 8, Math.max(110, ev.clientY - r.top)));
+        // pozycja liczona od lewego górnego rogu ma zostać na miejscu mimo zmiany rozmiaru
+        n.pin.x = Math.min(1, r.left / Math.max(1, innerWidth - n.pin.w)); n.pin.y = Math.min(1, r.top / Math.max(1, innerHeight - n.pin.h));
+        el.style.setProperty('--pw', n.pin.w + 'px'); el.style.setProperty('--ph', n.pin.h + 'px');
+        el.style.setProperty('--x', n.pin.x); el.style.setProperty('--y', n.pin.y);
+      };
+      h.onpointerup = () => { h.onpointermove = h.onpointerup = null; el.classList.remove('drag'); save(); };
+      e.preventDefault(); e.stopPropagation();
+    });
     layer.querySelectorAll('.stape, .pmin').forEach(h => h.onpointerdown = e => {
       const el = h.closest('[data-pid]'), n = find(el.dataset.pid), r = el.getBoundingClientRect();
       const dx = e.clientX - r.left, dy = e.clientY - r.top;
@@ -332,55 +347,105 @@
       e.preventDefault();
     });
   }
+  // Powiększenie: element „wyrasta” płynnie z miejsca, w które kliknięto (from), i wraca tam przy zamykaniu.
+  const REDUCE = matchMedia('(prefers-reduced-motion: reduce)');
+  function zoomOpen(fromFn, html, cls, onClose) {
+    const bg = document.createElement('div'); bg.className = 'zback';
+    const box = document.createElement('div'); box.className = 'zbox ' + cls; box.innerHTML = html;
+    document.body.append(bg, box);
+    const fly = (el, back) => {
+      const s = el?.getBoundingClientRect(), e = box.getBoundingClientRect();
+      if (!s || !s.width || REDUCE.matches) return box.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 180, direction: back ? 'reverse' : 'normal', fill: 'both' });
+      const from = { transform: `translate(${s.left - e.left}px, ${s.top - e.top}px) scale(${s.width / e.width}, ${s.height / e.height})`, opacity: .4, borderRadius: '8px' };
+      return box.animate([from, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)', direction: back ? 'reverse' : 'normal', fill: 'both' });
+    };
+    fly(fromFn());
+    bg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, fill: 'both' });
+    let closed = false;
+    const close = () => {
+      if (closed) return; closed = true;
+      document.removeEventListener('keydown', esc_);
+      onClose?.();
+      bg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'both' });
+      fly(fromFn(), true).onfinish = () => { bg.remove(); box.remove(); };
+    };
+    const esc_ = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', esc_);
+    bg.onclick = close;
+    return { box, close };
+  }
+
   let noteEdit = null;
   function notatki() {
     state.stickies ||= []; state.notes ||= [];
     const S = state.settings, nf = S.noteFilter ?? 'all';
     view.innerHTML = `<div class="stack">
-      <div class="card stack"><div class="row"><div><h2 style="margin:0"><span class="jp hkanji">付箋</span> Karteczki</h2><div class="muted small">Krótkie przypomnienia, zapisują się same. 📌 przypina karteczkę na ekranie — potem przeciągnij ją za taśmę, gdzie chcesz; zostaje na każdej zakładce.</div></div><span class="sp"></span><button class="btn pri" id="sadd">+ Nowa karteczka</button></div>
+      <div class="card stack"><div class="row"><div><h2 style="margin:0"><span class="jp hkanji">付箋</span> Karteczki</h2><div class="muted small">Krótkie przypomnienia, zapisują się same. ⤢ powiększa karteczkę, 📌 przypina ją na ekranie (przeciągasz za taśmę, rozmiar zmieniasz za róg).</div></div><span class="sp"></span><button class="btn pri" id="sadd">+ Nowa karteczka</button></div>
         <div class="stickies" id="stk"></div></div>
-      <div class="card stack"><div class="row"><div><h2 style="margin:0"><span class="jp hkanji">帳</span> Moje notatki</h2><div class="muted small">Dłuższe notatki, np. z lekcji. Notatki przypisane do lekcji widać też w Gramatyce.</div></div><span class="sp"></span><button class="btn pri" id="nadd">+ Nowa notatka</button></div>
-        <div class="row"><select class="txt" id="nf" style="width:auto"><option value="all">Wszystkie notatki</option><option value="none" ${nf === 'none' ? 'selected' : ''}>Bez lekcji</option>${LESSONS().filter(l => l !== 99).map(l => `<option value="${l}" ${String(l) === String(nf) ? 'selected' : ''}>Lekcja ${l}</option>`).join('')}</select>
-          <input class="txt sp" id="nq" placeholder="Szukaj w notatkach…" style="min-width:150px"></div>
-        <div id="ned"></div><div class="notes" id="nl"></div></div></div>`;
+      <div class="card nboard">
+        <button class="nplus" id="nadd" title="Nowa notatka">+</button>
+        <h2 style="margin:0"><span class="jp hkanji">帳</span> Moje notatki</h2>
+        <div class="muted small">Kliknij notatkę, żeby ją otworzyć. Notatki przypisane do lekcji widać też w Gramatyce.</div>
+        <div class="row nfilters"><select class="txt" id="nf" style="width:auto"><option value="all">Wszystkie</option><option value="none" ${nf === 'none' ? 'selected' : ''}>Bez lekcji</option>${LESSONS().filter(l => l !== 99).map(l => `<option value="${l}" ${String(l) === String(nf) ? 'selected' : ''}>Lekcja ${l}</option>`).join('')}</select>
+          <input class="txt sp" id="nq" placeholder="Szukaj…" style="min-width:140px"></div>
+        <div class="npages" id="nl"></div></div></div>`;
     const drawSt = () => {
       $('#stk').innerHTML = state.stickies.map(n => stickyHtml(n)).join('') || '<div class="muted small empty-st">Nie masz jeszcze karteczek. Kliknij „+ Nowa karteczka”.</div>';
       bindStickies($('#stk'), drawSt);
+      $('#stk').querySelectorAll('[data-sbig]').forEach(b => b.onclick = () => openSticky(b.dataset.sbig, drawSt));
     };
     const drawList = () => {
       const f = $('#nf').value, q = $('#nq').value.trim().toLowerCase();
       const list = state.notes.filter(n => (f === 'all' || (f === 'none' ? !n.l : String(n.l) === f)) && (!q || (n.title + ' ' + n.text).toLowerCase().includes(q)))
         .sort((a, b) => b.up - a.up);
-      $('#nl').innerHTML = list.map(n => `<button class="note" data-nid="${n.id}"><div class="row"><b>${esc(n.title) || '<span class="muted">Bez tytułu</span>'}</b><span class="sp"></span>${n.l ? `<span class="nbadge">L${n.l}</span>` : ''}</div>
-        <div class="nprev">${esc(n.text.slice(0, 180))}${n.text.length > 180 ? '…' : ''}</div><div class="muted small">${fmtDate(n.up)}</div></button>`).join('')
-        || `<div class="muted small">${state.notes.length ? 'Nic nie pasuje do filtra.' : 'Nie masz jeszcze notatek. Kliknij „+ Nowa notatka”.'}</div>`;
-      $('#nl').querySelectorAll('[data-nid]').forEach(b => b.onclick = () => { noteEdit = b.dataset.nid; drawEd(); $('#ned').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+      $('#nl').innerHTML = list.map(n => `<button class="npage" data-nid="${n.id}">
+          <div class="nptitle">${esc(n.title) || '<span class="muted">Bez tytułu</span>'}</div>
+          <div class="npbody">${esc(n.text.slice(0, 260))}</div>
+          <div class="npfoot">${n.l ? `<span class="nbadge">L${n.l}</span>` : ''}<span class="sp"></span><span>${fmtDate(n.up)}</span></div></button>`).join('')
+        || `<div class="muted small nempty">${state.notes.length ? 'Nic nie pasuje do filtra.' : 'Nie masz jeszcze notatek. Kliknij ＋ w rogu.'}</div>`;
+      $('#nl').querySelectorAll('[data-nid]').forEach(b => b.onclick = () => openNote(b.dataset.nid, () => b));
     };
-    const drawEd = () => {
-      const n = noteEdit && state.notes.find(x => x.id === noteEdit);
-      if (!n) { $('#ned').innerHTML = ''; return; }
-      $('#ned').innerHTML = `<div class="neditor">
-        <div class="row"><input class="txt sp" id="ntitle" placeholder="Tytuł, np. „Liczniki — 枚, 台, 人”" value="${esc(n.title)}">
-          <select class="txt" id="nles" style="width:auto"><option value="">Bez lekcji</option>${LESSONS().filter(l => l !== 99).map(l => `<option value="${l}" ${l === n.l ? 'selected' : ''}>Lekcja ${l}</option>`).join('')}</select></div>
-        <textarea class="txt ntext" id="ntext" placeholder="Treść notatki… (możesz pisać po japońsku)">${esc(n.text)}</textarea>
-        <div class="row"><span class="muted small">Zapisuje się samo</span><span class="sp"></span><button class="btn ghost" id="ndel">Usuń</button><button class="btn pri" id="nok">Gotowe</button></div></div>`;
-      const upd = () => { n.title = $('#ntitle').value; n.text = $('#ntext').value; n.l = +$('#nles').value || null; n.up = Date.now(); saveSoon(); };
-      $('#ntitle').oninput = upd; $('#ntext').oninput = upd; $('#nles').onchange = () => { upd(); drawList(); };
-      $('#nok').onclick = () => { clearTimeout(saveTimer); if (!n.title.trim() && !n.text.trim()) state.notes = state.notes.filter(x => x !== n); save(); noteEdit = null; drawEd(); drawList(); };
-      $('#ndel').onclick = () => { if ((n.title || n.text).trim() && !confirm('Usunąć tę notatkę?')) return; state.notes = state.notes.filter(x => x !== n); save(); noteEdit = null; drawEd(); drawList(); };
-      $('#ntext').focus();
+    const openNote = (id, fromFn) => {
+      const n = state.notes.find(x => x.id === id); if (!n) return;
+      noteEdit = id;
+      const z = zoomOpen(fromFn, `<div class="zpage">
+          <input class="ztitle" id="ztitle" placeholder="Tytuł notatki" value="${esc(n.title)}">
+          <textarea class="ztext" id="ztext" placeholder="Treść notatki… (możesz pisać po japońsku)">${esc(n.text)}</textarea></div>
+        <div class="row zbar"><select class="txt" id="zles" style="width:auto"><option value="">Bez lekcji</option>${LESSONS().filter(l => l !== 99).map(l => `<option value="${l}" ${l === n.l ? 'selected' : ''}>Lekcja ${l}</option>`).join('')}</select>
+          <span class="muted small">Zapisuje się samo</span><span class="sp"></span><button class="btn ghost" id="zdel">Usuń</button><button class="btn pri" id="zok">Gotowe</button></div>`, 'znote', () => {
+        clearTimeout(saveTimer);
+        if (!n.title.trim() && !n.text.trim()) state.notes = state.notes.filter(x => x !== n);
+        save(); noteEdit = null; drawList();
+      });
+      const b = z.box, upd = () => { n.title = $('#ztitle', b).value; n.text = $('#ztext', b).value; n.l = +$('#zles', b).value || null; n.up = Date.now(); saveSoon(); };
+      $('#ztitle', b).oninput = upd; $('#ztext', b).oninput = upd; $('#zles', b).onchange = upd;
+      $('#zok', b).onclick = z.close;
+      $('#zdel', b).onclick = () => { if ((n.title || n.text).trim() && !confirm('Usunąć tę notatkę?')) return; n.title = n.text = ''; z.close(); };
+      setTimeout(() => (n.title ? $('#ztext', b) : $('#ztitle', b)).focus({ preventScroll: true }), 60);
     };
     $('#sadd').onclick = () => { addSticky(); drawSt(); $('#stk textarea')?.focus(); };
-    $('#nadd').onclick = () => newNote(nf !== 'all' && nf !== 'none' ? +nf : null, drawEd, drawList);
+    $('#nadd').onclick = () => { const n = newNote(nf !== 'all' && nf !== 'none' ? +nf : null); drawList(); openNote(n.id, () => $('#nadd')); };
     $('#nf').onchange = () => { S.noteFilter = $('#nf').value; save(); drawList(); };
     $('#nq').oninput = drawList;
-    drawSt(); drawList(); drawEd();
-    if (noteEdit) $('#ned').scrollIntoView({ block: 'center' });
+    drawSt(); drawList();
+    if (noteEdit && !document.querySelector('.zbox')) { const id = noteEdit; requestAnimationFrame(() => openNote(id, () => document.querySelector(`[data-nid="${id}"]`))); }
   }
-  function newNote(l, drawEd, drawList) {
+  // Karteczka w powiększeniu (z listy karteczek).
+  function openSticky(id, redraw) {
+    const n = state.stickies.find(x => x.id === id); if (!n) return;
+    const z = zoomOpen(() => document.querySelector(`#stk [data-sid="${id}"]`), `<textarea class="stext" id="zst" placeholder="Napisz coś…" maxlength="600">${esc(n.text)}</textarea>
+      <div class="row"><div class="scol">${STICKY_COLORS.map(([c, l]) => `<button class="c-${c} ${c === n.color ? 'on' : ''}" data-zc="${c}" title="${l}"></button>`).join('')}</div><span class="sp"></span><button class="btn" id="zsok">Gotowe</button></div>`, `sticky zsticky c-${n.color}`, () => { clearTimeout(saveTimer); save(); redraw(); renderPins(); });
+    const b = z.box;
+    $('#zst', b).oninput = e => { n.text = e.target.value; n.up = Date.now(); saveSoon(); };
+    b.querySelectorAll('[data-zc]').forEach(x => x.onclick = () => { n.color = x.dataset.zc; b.className = `zbox sticky zsticky c-${n.color}`; b.querySelectorAll('[data-zc]').forEach(y => y.classList.toggle('on', y === x)); });
+    $('#zsok', b).onclick = z.close;
+    setTimeout(() => $('#zst', b).focus({ preventScroll: true }), 60);
+  }
+  function newNote(l) {
     const n = { id: 'n' + Date.now().toString(36), title: '', text: '', l: l || null, at: Date.now(), up: Date.now() };
     state.notes.push(n); save(); noteEdit = n.id;
-    if (drawEd) { drawEd(); drawList(); } else location.hash = '#notatki';
+    if (route() !== 'notatki') location.hash = '#notatki';
+    return n;
   }
   // Notatki do lekcji pod gramatyką.
   function lessonNotesHtml(l) {
@@ -422,9 +487,14 @@
     const r = route();
     document.querySelectorAll('nav.tabs a, nav.hicons a').forEach(a => a.classList.toggle('on', a.dataset.r === (NAV_OF[r] || r)));
     view = $('#view');
-    ({ home, fiszki, quiz, testy, notatki, mini: miniTab, slowka, gramatyka, staty, ustawienia }[r] || home)();
-    window.scrollTo(0, 0);
+    const draw = () => { ({ home, fiszki, quiz, testy, notatki, mini: miniTab, slowka, gramatyka, staty, ustawienia }[r] || home)(); window.scrollTo(0, 0); };
+    const changed = lastRoute && lastRoute !== r; lastRoute = r;
+    if (!changed || REDUCE.matches) return draw();
+    // Płynne przejście między zakładkami: nowa zawartość lekko się pojawia (tylko opacity i transform, więc bez obciążania przeglądarki).
+    // Nie używamy View Transitions: robią zrzut całej długiej strony (np. Słówka), co na wolniejszych komputerach zacinało.
+    draw(); view.classList.remove('vin'); void view.offsetWidth; view.classList.add('vin');
   }
+  let lastRoute = null;
   function streak() {
     let n = 0, t = Date.now();
     if (!(state.days[today(t)]?.rev)) t -= DAY;
@@ -454,13 +524,14 @@
   function home() {
     const c = counts(), ds = dayStat();
     const acc = ds.rev ? Math.round(100 * ds.ok / ds.rev) : null;
-    const hour = new Date().getHours(), hi = hour < 10 ? 'おはよう!' : hour < 18 ? 'こんにちは!' : 'こんばんは!';
+    const hour = new Date().getHours(), nm = (state.settings.name || '').trim(),
+      hi = (hour < 4 ? 'こんばんは' : hour < 10 ? 'おはよう' : hour < 18 ? 'こんにちは' : 'こんばんは') + (nm ? `、${esc(nm)}` : '') + '!';
     const pool = items(state.settings.lessons, 'jp-pl'), wod = pool.length ? pool[Math.floor(Date.now() / DAY) % pool.length].w : null;
     const nHard = hardItems().length;
     const tile = (href, k, t, d) => `<a class="card htile" href="${href}"><span class="hk">${k}</span><span><b>${t}</b><small>${d}</small></span></a>`;
     view.innerHTML = `<div class="stack home">
       <div class="card hero">${SCENE}${SAKURA}
-        <div class="hero-in"><div class="hi jp">${hi}</div>
+        <div class="hero-in"><div class="hirow"><div class="hi jp">${hi}</div><button class="hname" id="hname" title="${nm ? 'Zmień imię' : 'Dodaj swoje imię do powitania'}">${nm ? '✎' : '✎ Twoje imię?'}</button></div>
           <div class="hsub">${c.due + c.newToday ? `Na dziś: <b>${c.due}</b> do powtórki i <b>${c.newToday}</b> nowych` : 'Na dziś wszystko zrobione 🎉'}</div>
           <a class="btn pri big" href="#fiszki">${c.due + c.newToday ? 'Zacznij naukę' : 'Ucz się dalej'}</a></div></div>
       <div class="hstats">
@@ -486,6 +557,14 @@
       <div class="muted small">Lekcje w nauce: ${state.settings.lessons.map(lshort).join(', ')} · kierunek: ${dirName(state.settings.dir)} · <a href="#ustawienia">zmień</a></div>
     </div>`;
     $('#hsadd').onclick = quickSticky;
+    // Imię w powitaniu: wpisujesz od razu na Starcie (to samo pole jest w Ustawieniach).
+    $('#hname').onclick = () => {
+      const row = $('.hirow');
+      row.innerHTML = `<input class="txt" id="hnin" maxlength="24" placeholder="Twoje imię, np. Kitol" value="${esc(nm)}" style="max-width:220px"><button class="btn pri" id="hnok">Zapisz</button>`;
+      const inp = $('#hnin'), ok = () => { state.settings.name = inp.value.trim(); save(); render(); };
+      inp.onkeydown = e => { if (e.key === 'Enter') ok(); if (e.key === 'Escape') render(); };
+      $('#hnok').onclick = ok; inp.focus();
+    };
     view.querySelectorAll('.mini-st .sticky').forEach(x => x.onclick = e => { if (e.target.closest('[data-hpin]')) { togglePin(e.target.closest('[data-hpin]').dataset.hpin); return render(); } location.hash = '#notatki'; });
     if (wod) { $('#wsay').onclick = () => speak(wod.h); view.querySelectorAll('[data-a=say-ex]').forEach(b => b.onclick = () => speak(b.dataset.t)); }
   }
@@ -780,13 +859,14 @@
         <button class="gtile ${tab === 'notes' ? 'on' : ''}" data-gt="notes"><span class="gi">文</span><span><b>Notatki z lekcji</b><small>Gramatyka z Twoich plików, z przykładami do odsłuchu</small></span></button>
         <button class="gtile ${tab === 'part' ? 'on' : ''}" data-gt="part"><span class="gi">は</span><span><b>Ćwiczenia z partykuł</b><small>Wstaw brakującą partykułę: は, が, を, に, で…</small></span></button>
         <button class="gtile ${tab === 'gex' ? 'on' : ''}" data-gt="gex"><span class="gi">練</span><span><b>Ćwiczenia z gramatyki</b><small>Formy czasowników, przeczenia, pytania, liczniki…</small></span></button>
+        <button class="gtile ${tab === 'odm' ? 'on' : ''}" data-gt="odm"><span class="gi">活</span><span><b>Odmiana czasowników</b><small>Trener formy て; tu dojdą kolejne formy</small></span></button>
       </div>
       <div class="row"><span class="sp"></span><label class="row small muted" style="gap:6px"><input type="checkbox" id="fu" ${S.furigana !== false ? 'checked' : ''}> furigana</label></div>
       <div id="gv" class="${S.furigana === false ? 'nofuri' : ''}"></div></div>`;
     view.querySelectorAll('[data-gt]').forEach(b => b.onclick = () => { S.gramTab = b.dataset.gt; save(); gramS = null; gramatyka(); });
     $('#fu').onchange = e => { S.furigana = e.target.checked; save(); $('#gv').classList.toggle('nofuri', !S.furigana); };
     if (tab === 'gex' && testS?.practice) return testRun();
-    ({ notes: gramNotes, part: partEx, gex: gramEx }[tab] || gramNotes)($('#gv'));
+    ({ notes: gramNotes, part: partEx, gex: gramEx, odm: odmiana }[tab] || gramNotes)($('#gv'));
   }
   // Notatki z gramatyki podzielone na sekcje: numerowany nagłówek, opis, znaczenie, przykłady.
   function gramSections(items) {
@@ -944,6 +1024,127 @@
       });
     };
     draw();
+  }
+  // ---------- Odmiana czasowników (trener): na razie forma て, kolejne formy czekają na lekcje 17–19 ----------
+  const ODM_FORMS = [['te', 'て', 'forma て'], ['nai', 'ない', 'forma ない'], ['dict', '辞書形', 'forma słownikowa'], ['ta', 'た', 'forma た']];
+  const ODM_OPEN = new Set(['te']);   // formy już dostępne; kolejne odblokujemy, gdy dojdą lekcje
+  let odmS = null;
+  function odmiana(root) {
+    const S = state.settings, V = Conj.verbs();
+    const form = ODM_OPEN.has(S.odmForm) ? S.odmForm : 'te', F = Conj.FORMS[form];
+    const vLessons = [...new Set(V.map(v => v.l))].sort((a, b) => a - b);
+    const sel = (S.odmLessons || vLessons).filter(l => vLessons.includes(l));
+    const mode = S.odmMode || 'type';
+    const pool = V.filter(v => sel.includes(v.l));
+    if (!odmS || odmS.form !== form || odmS.key !== sel.join(',')) odmS = { form, key: sel.join(','), ok: 0, all: 0, streak: 0, best: 0, recent: [], again: [] };
+    root.innerHTML = `<div class="stack">
+      <div class="card stack"><div><h2 style="margin:0"><span class="jp hkanji">活用</span> Odmiana czasowników</h2>
+        <div class="muted small">Dostajesz czasownik w formie ます, a Ty podajesz inną formę. Po odpowiedzi widzisz grupę i regułę. Kolejne formy pojawią się tu razem z lekcjami.</div></div>
+        <div class="row" style="flex-wrap:wrap;gap:6px"><b>Forma:</b>${ODM_FORMS.map(([k, j, n]) => ODM_OPEN.has(k)
+          ? `<span class="chip ${k === form ? 'on' : ''}" data-of="${k}"><span class="jp">${j}</span> ${n}</span>`
+          : `<span class="chip locked" data-lock="${Conj.FORMS[k].lesson}" title="Od lekcji ${Conj.FORMS[k].lesson}">🔒 <span class="jp">${j}</span> <small>L${Conj.FORMS[k].lesson}</small></span>`).join('')}</div>
+        <div><b>Czasowniki z lekcji</b> <span class="muted small">(${pool.length} czasowników)</span>
+          <div class="chips" id="ol" style="margin-top:6px">${vLessons.map(l => `<span class="chip ${sel.includes(l) ? 'on' : ''}" data-l="${l}">L${l}</span>`).join('')}
+          <span class="chip" id="olall">wszystkie</span></div></div>
+        <div class="row" style="flex-wrap:wrap"><b>Odpowiadam:</b>${seg('om', mode, [['type', 'Wpisuję'], ['choice', 'Wybieram']])}<span class="sp"></span>
+          <span class="muted small" id="ost"></span></div>
+        <details class="legend"><summary>📋 Ściągawka: jak tworzyć ${F.name}</summary><div class="legend-in">${odmCheat(form)}</div></details>
+      </div>
+      <div class="card odm" id="oq"></div></div>`;
+    root.querySelectorAll('[data-of]').forEach(c => c.onclick = () => { S.odmForm = c.dataset.of; save(); odmiana(root); });
+    root.querySelectorAll('[data-lock]').forEach(c => c.onclick = () => toast(`Ta forma odblokuje się, kiedy dojdziesz do lekcji ${c.dataset.lock}.`));
+    root.querySelectorAll('#ol [data-l]').forEach(c => c.onclick = () => {
+      c.classList.toggle('on');
+      const ls = [...root.querySelectorAll('#ol [data-l].on')].map(x => +x.dataset.l);
+      S.odmLessons = ls.length ? ls : null; save(); odmiana(root);
+    });
+    $('#olall', root).onclick = () => { S.odmLessons = null; save(); odmiana(root); };
+    bindSeg(root, 'om', v => { S.odmMode = v; save(); odmiana(root); });
+    const stat = () => $('#ost', root).textContent = odmS.all ? `Dobrze ${odmS.ok}/${odmS.all} · seria ${odmS.streak} (najlepsza ${odmS.best})` : '';
+    stat();
+    if (!pool.length) { $('#oq', root).innerHTML = '<div class="muted">Wybierz lekcje z czasownikami.</div>'; return; }
+
+    const pick = () => {
+      // Błędne czasowniki wracają po kilku pytaniach; ostatnie się nie powtarzają.
+      const due = odmS.again.find(a => a.at <= odmS.all);
+      if (due) { odmS.again = odmS.again.filter(a => a !== due); const v = pool.find(x => x.id === due.id); if (v) return v; }
+      const fresh = pool.filter(v => !odmS.recent.includes(v.id));
+      const list = fresh.length ? fresh : pool;
+      return list[Math.floor(Math.random() * list.length)];
+    };
+    const show = () => {
+      const v = pick(), ans = F.make(v, v.g);
+      odmS.recent = [v.id, ...odmS.recent].slice(0, Math.min(8, pool.length - 1));
+      const q = $('#oq', root);
+      const wordHtml = v.k ? `<ruby>${esc(v.k)}<rt>${esc(v.h)}</rt></ruby>` : esc(v.h);
+      q.innerHTML = `<div class="odm-q">
+          ${v.ctx ? `<div class="muted small jp">${esc(v.ctx)} …</div>` : ''}
+          <div class="odm-w jp">${wordHtml}</div>
+          <div class="muted">${esc(cap(v.p))} · L${v.l}</div>
+          <div class="odm-ask">Podaj: <b>${F.name}</b></div></div>
+        <div id="oa"></div><div id="ofb"></div>`;
+      const right = [ans.h, ans.k].filter(Boolean);
+      const finish = (ok, given) => {
+        odmS.all++; if (ok) { odmS.ok++; odmS.streak++; odmS.best = Math.max(odmS.best, odmS.streak); } else { odmS.streak = 0; odmS.again.push({ id: v.id, at: odmS.all + 3 }); }
+        chime(ok); stat();
+        const shown = ans.k ? `<ruby>${esc(ans.k)}<rt>${esc(ans.h)}</rt></ruby>` : esc(ans.h);
+        $('#ofb', q).innerHTML = `<div class="odm-fb ${ok ? 'ok' : 'bad'}">
+            <div class="row"><b>${ok ? '✔ Dobrze!' : '✘ Nie tym razem'}</b><span class="sp"></span><button class="icon-btn" id="osay" title="Posłuchaj">🔊</button></div>
+            ${!ok && given ? `<div class="muted small">Twoja odpowiedź: <span class="jp">${esc(given)}</span></div>` : ''}
+            <div class="odm-ans jp">${wordHtml} → ${shown}</div>
+            <div class="odm-rule">${esc(F.rule(v, v.g))}</div>
+            <button class="btn pri odm-next" id="onext">Dalej ⏎</button></div>`;
+        $('#osay', q).onclick = () => speak(ans.h);
+        $('#onext', q).onclick = show;
+        setTimeout(() => $('#onext', q)?.focus(), 30);
+      };
+      if (mode === 'type') {
+        $('#oa', q).innerHTML = `<div class="row"><input class="txt sp jp" id="oin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="rōmaji, kana albo kanji…">
+          <button class="btn pri" id="ochk">Sprawdź</button></div><div class="preview" id="oprev"></div>
+          <button class="btn ghost small" id="oidk">Nie wiem</button>`;
+        const inp = $('#oin', q);
+        inp.oninput = () => $('#oprev', q).textContent = /[a-z]/i.test(inp.value) ? '→ ' + Kana.toHiragana(inp.value) : '';
+        const check = () => {
+          const raw = inp.value.trim(); if (!raw) return;
+          const norm = s => Kana.kataToHira(s.replace(/\s+/g, ''));
+          const g = norm(/[a-z]/i.test(raw) ? Kana.toHiragana(raw.toLowerCase()) : raw);
+          const lat = /[a-z]/i.test(raw) && raw.toLowerCase().replace(/[\s']/g, '');
+          const ok = right.some(r => norm(r) === g || (lat && Kana.toRomaji(r) === lat));
+          inp.disabled = true; $('#ochk', q).disabled = true; $('#oidk', q).remove(); finish(ok, raw);
+        };
+        inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); check(); } };
+        $('#ochk', q).onclick = check;
+        $('#oidk', q).onclick = () => { inp.disabled = true; $('#ochk', q).disabled = true; $('#oidk', q).remove(); finish(false, ''); };
+        setTimeout(() => inp.focus({ preventScroll: true }), 30);
+      } else {
+        // Złe odpowiedzi to typowe pomyłki: inne końcówki formy て dla tego samego czasownika.
+        const stem = v.h.slice(0, -3), last = v.h.slice(-3, -2), base2 = v.h.slice(0, -2);
+        const cand = (form === 'te' ? [stem + 'って', stem + 'んで', stem + 'いて', stem + 'いで', stem + 'して', base2 + 'て', base2 + 'って', base2 + 'んで'] : [])
+          .filter(c => c.length >= 2 && !/^[っん]/.test(c));
+        const opts = shuffle([ans.h, ...shuffle([...new Set(cand)].filter(c => c !== ans.h)).slice(0, 3)]);
+        $('#oa', q).innerHTML = `<div class="pchoices">${opts.map((o, i) => `<button class="btn jp" data-o="${esc(o)}"><small>${i + 1}</small> ${esc(o)}</button>`).join('')}</div>`;
+        q.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
+          if (q.querySelector('.odm-fb')) return;
+          const ok = b.dataset.o === ans.h;
+          q.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; x.classList.toggle('good', x.dataset.o === ans.h); x.classList.toggle('badc', x === b && !ok); });
+          finish(ok, ok ? '' : b.dataset.o);
+        });
+      }
+    };
+    show();
+  }
+  function odmCheat(form) {
+    if (form !== 'te') return '';
+    const r = (k, f) => `<ruby>${k}<rt>${f}</rt></ruby>`;
+    return `<table class="tiptbl"><tr><th>Grupa</th><th>przed ます</th><th>forma て</th><th>przykład</th></tr>
+      <tr><td rowspan="5">I</td><td class="jp">い・ち・り</td><td class="jp">って</td><td class="jp">${r('買','か')}います → ${r('買','か')}って, ${r('待','ま')}ちます → ${r('待','ま')}って</td></tr>
+      <tr><td class="jp">み・び・に</td><td class="jp">んで</td><td class="jp">${r('飲','の')}みます → ${r('飲','の')}んで, ${r('遊','あそ')}びます → ${r('遊','あそ')}んで</td></tr>
+      <tr><td class="jp">き</td><td class="jp">いて</td><td class="jp">${r('書','か')}きます → ${r('書','か')}いて <small>(wyjątek: ${r('行','い')}きます → ${r('行','い')}って)</small></td></tr>
+      <tr><td class="jp">ぎ</td><td class="jp">いで</td><td class="jp">${r('急','いそ')}ぎます → ${r('急','いそ')}いで</td></tr>
+      <tr><td class="jp">し</td><td class="jp">して</td><td class="jp">${r('話','はな')}します → ${r('話','はな')}して</td></tr>
+      <tr><td>II</td><td>ます → て</td><td class="jp">て</td><td class="jp">${r('食','た')}べます → ${r('食','た')}べて, ${r('見','み')}ます → ${r('見','み')}て</td></tr>
+      <tr><td>III</td><td>nieregularne</td><td class="jp">して・きて</td><td class="jp">します → して, ${r('来','き')}ます → ${r('来','き')}て</td></tr></table>
+      <div class="muted small">Jak rozpoznać grupę: przed ます jest sylaba na „え” (べ、せ…) → zwykle grupa II. Na „い” (き、み…) → zwykle grupa I, ale kilka czasowników z sylabą na „い” jest w grupie II: ${r('見','み')}ます, います, ${r('起','お')}きます, ${r('借','か')}ります, ${r('浴','あ')}びます, ${r('降','お')}ります.</div>`;
   }
   document.addEventListener('keydown', e => {
     if (route() !== 'gramatyka' || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
@@ -1220,6 +1421,7 @@
       <div class="setting" style="display:block"><b>Lekcje w nauce</b><div class="d">Z tych lekcji biorą się fiszki i mini okno.</div>
         <div class="chips" id="ls" style="margin-top:8px">${LESSONS().map(l => `<span class="chip ${sel.has(l) ? 'on' : ''}" data-l="${l}">${lshort(l)}</span>`).join('')}</div>
         <div class="row" style="margin-top:8px"><button class="btn ghost small" id="lall">Wszystkie</button><button class="btn ghost small" id="lnone">Żadna</button></div></div>
+      <div class="setting"><div><b>Twoje imię</b><div class="d">Na ekranie Start powitanie z imieniem, np. „おはよう、Kitol!”.</div></div><input class="txt" id="uname" maxlength="24" placeholder="np. Kitol" value="${esc(S.name || '')}" style="width:160px"></div>
       <div class="setting"><div><b>Motyw</b><div class="d">„Auto” = jak w systemie. Szybko przełączysz też ikoną ☾/☀ w rogu.</div></div>${seg('thm', S.theme || 'auto', [['auto', 'Auto'], ['light', '☀ Jasny'], ['dark', '☾ Ciemny']])}</div>
       <div class="setting"><div><b>Kierunek</b></div>${seg('dir', S.dir, [['mix', 'Oba'], ['jp-pl', 'JP → PL'], ['pl-jp', 'PL → JP']])}</div>
       <div class="setting"><div><b>Nowe słówka dziennie</b><div class="d">Ile nowych kart dochodzi każdego dnia</div></div><input type="number" class="txt" id="np" min="0" max="200" value="${S.newPerDay}" style="width:90px"></div>
@@ -1232,7 +1434,7 @@
       ${standalone ? '<div>Aplikacja jest zainstalowana ✓</div>' : installEvt ? '<button class="btn pri" id="inst">Zainstaluj jako aplikację</button>' : '<div class="muted small">Aby zainstalować: w Edge/Chrome kliknij ikonę instalacji w pasku adresu (albo menu ⋯ → Aplikacje → Zainstaluj). Na telefonie: menu przeglądarki → „Dodaj do ekranu głównego”.</div>'}
     </div>
     <div class="card stack"><h3>Postęp i kopia</h3>
-      <div class="muted small">Postęp jest zapisany na tym urządzeniu. Żeby przenieść go na telefon lub drugi komputer, zapisz plik i wczytaj go tam.</div>
+      <div class="muted small">Postęp jest zapisany na tym urządzeniu. Najwygodniej przenosi go synchronizacja (wyżej); możesz też zapisać plik z kopią i wczytać go na innym urządzeniu.</div>
       <div class="row"><button class="btn" id="exp">Zapisz kopię postępu</button><label class="btn">Wczytaj kopię<input type="file" id="imp" accept=".json,application/json" hidden></label><span class="sp"></span><button class="btn bad" id="rst">Wyzeruj postęp</button></div>
     </div></div>`;
     const ls = () => { S.lessons = [...view.querySelectorAll('#ls .chip.on')].map(c => +c.dataset.l); save(); };
@@ -1244,6 +1446,7 @@
     bindSeg(view, 'snd', v => { S.sound = v === '1'; save(); });
     bindSeg(view, 'fur', v => { S.furigana = v === '1'; save(); });
     bindSeg(view, 'thm', v => { S.theme = v; save(); applyTheme(); });
+    $('#uname').oninput = e => { S.name = e.target.value.trim(); saveSoon(); };
     bindSeg(view, 'ntf', async v => { S.notify = v === '1'; save(); if (S.notify) await askNotify(); });
     $('#np').onchange = e => { S.newPerDay = Math.max(0, Math.min(200, +e.target.value || 0)); save(); };
     $('#inst') && ($('#inst').onclick = async () => { installEvt.prompt(); await installEvt.userChoice; installEvt = null; render(); });
@@ -1260,12 +1463,103 @@
         localStorage.setItem(KEY, JSON.stringify(data)); state = load(); buildWords(); toast('Wczytano postęp'); render();
       } catch (err) { toast('To nie jest plik z postępem'); }
     };
+    view.querySelector('.stack > .card').insertAdjacentHTML('afterend', '<div class="card stack" id="synccard"></div>'); drawSyncCard();
     $('#rst').onclick = () => {
       if (!confirm('Na pewno wyzerować cały postęp? Tego nie da się cofnąć (chyba że masz kopię).')) return;
       state.cards = {}; state.days = {}; save(); toast('Postęp wyzerowany'); render();
     };
   }
 
+  // ---------- Synchronizacja (GitHub Gist, szyfrowane hasłem) ----------
+  let syncTimer = null, syncApplying = false, syncLast = { ok: null, msg: '' };
+  const BUSY_ROUTES = new Set(['fiszki', 'quiz', 'testy', 'mini']);
+  function applySynced(merged) {
+    syncApplying = true;
+    for (const k of Object.keys(merged)) state[k] = merged[k];
+    save(); buildWords(); renderPins();
+    syncApplying = false;
+    if (!BUSY_ROUTES.has(route()) && !document.querySelector('.zbox, .qsticky') && !(route() === 'gramatyka' && document.querySelector('.odm-q, .pchoices'))) render();
+    toast('🔄 Pobrano zmiany z drugiego urządzenia');
+  }
+  async function runSync(manual) {
+    if (MINI_MODE || !window.KSync || !KSync.conf()) return;
+    clearTimeout(syncTimer); syncTimer = null;
+    try {
+      await KSync.sync(() => state, applySynced);
+      syncLast = { ok: true, msg: '' };
+      if (manual) toast('✔ Zsynchronizowano');
+    } catch (e) {
+      syncLast = { ok: false, msg: KSync.errText(e) };
+      if (manual || e.message !== 'offline') toast(syncLast.msg);
+    }
+    if (route() === 'ustawienia' && document.getElementById('syncst')) drawSyncCard();
+  }
+  function scheduleSync() {
+    if (syncApplying || MINI_MODE || !window.KSync || !KSync.conf()) return;
+    clearTimeout(syncTimer); syncTimer = setTimeout(() => runSync(false), 20000);
+  }
+  function drawSyncCard() {
+    const box = document.getElementById('synccard'); if (!box) return;
+    const c = KSync.conf();
+    const when = t => t ? new Date(t).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'jeszcze nie';
+    if (c) {
+      box.innerHTML = `<h3 style="margin:0">🔄 Synchronizacja telefon ↔ komputer</h3>
+        <div id="syncst" class="syncst ${syncLast.ok === false ? 'bad' : 'ok'}">${syncLast.ok === false ? '⚠ ' + esc(syncLast.msg) : '✔ Połączono'} · ostatnia synchronizacja: ${when(c.at)}</div>
+        <div class="muted small">Synchronizuje się samo: przy otwarciu aplikacji, chwilę po każdej zmianie i przy zamykaniu. Dane są szyfrowane Twoim hasłem jeszcze na urządzeniu — GitHub widzi tylko zaszyfrowany tekst. Motyw i podobne drobiazgi zostają osobno na każdym urządzeniu.</div>
+        <div class="row" style="flex-wrap:wrap"><button class="btn pri" id="snow">Synchronizuj teraz</button><span class="sp"></span>
+          <button class="btn ghost" id="soff">Odłącz to urządzenie</button><button class="btn ghost sdanger" id="sdelr">Usuń kopię z GitHuba</button></div>`;
+      $('#snow', box).onclick = async e => { e.target.disabled = true; e.target.textContent = 'Synchronizuję…'; await runSync(true); };
+      $('#soff', box).onclick = async () => { if (!confirm('Odłączyć to urządzenie? Dane na nim zostaną, przestaną się tylko synchronizować. Token i klucz zostaną usunięte z tego urządzenia.')) return; await KSync.disconnect(); syncLast = { ok: null, msg: '' }; drawSyncCard(); toast('Odłączono'); };
+      $('#sdelr', box).onclick = async () => {
+        if (!confirm('Usunąć zaszyfrowaną kopię z GitHuba? Dane na urządzeniach zostaną, ale synchronizacja przestanie działać na wszystkich urządzeniach, dopóki nie połączysz ich od nowa.')) return;
+        try { await KSync.deleteRemote(); syncLast = { ok: null, msg: '' }; toast('Usunięto kopię z GitHuba'); } catch (e) { toast(KSync.errText(e)); }
+        drawSyncCard();
+      };
+      return;
+    }
+    box.innerHTML = `<h3 style="margin:0">🔄 Synchronizacja telefon ↔ komputer</h3>
+      <div class="muted small">Postępy, notatki, karteczki i grupy będą takie same na wszystkich Twoich urządzeniach. Potrzebne jest konto GitHub (bez niego aplikacja działa normalnie, tylko lokalnie).</div>
+      <ul class="syncsafe small">
+        <li>🔒 Dane szyfruje <b>Twoje hasło</b> (AES-256) jeszcze na urządzeniu. GitHub dostaje tylko zaszyfrowany tekst, w <b>prywatnym</b> Giście na Twoim koncie.</li>
+        <li>🔑 Hasło nie jest nigdzie zapisane. Urządzenie trzyma tylko klucz, którego nie da się z niego wyciągnąć jako tekstu.</li>
+        <li>⚠ Hasła <b>nie da się odzyskać</b> — bez niego nie odczytasz kopii (dane na urządzeniach zostaną).</li>
+      </ul>
+      <ol class="syncsteps">
+        <li>Otwórz <a href="https://github.com/settings/tokens/new?scopes=gist&description=Kitoru" target="_blank" rel="noopener">stronę tworzenia tokenu na GitHubie</a> i zaloguj się.</li>
+        <li>Sprawdź, że zaznaczone jest <b>tylko „gist”</b> (nic więcej nie jest potrzebne). W „Expiration” wybierz np. 90 dni albo rok.</li>
+        <li>Kliknij <b>„Generate token”</b>, skopiuj go (zaczyna się od <code>ghp_</code>) i wklej tutaj:</li>
+      </ol>
+      <div class="row"><input class="txt sp" id="stok" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_…"><button class="btn pri" id="sgo">Dalej</button></div>
+      <div id="sstep2"></div>`;
+    $('#sgo', box).onclick = async () => {
+      const token = $('#stok', box).value.trim(); if (!token) return;
+      const b = $('#sgo', box); b.disabled = true; b.textContent = 'Sprawdzam…';
+      let info;
+      try { info = await KSync.probe(token); } catch (e) { toast(KSync.errText(e)); b.disabled = false; b.textContent = 'Dalej'; return; }
+      b.textContent = '✔';
+      const existing = !!info.id;
+      $('#sstep2', box).innerHTML = `${info.extra.length ? `<div class="syncwarn">⚠ Ten token ma więcej uprawnień niż potrzeba (${esc(info.extra.join(', '))}). Dla bezpieczeństwa lepiej utworzyć nowy, tylko z „gist”.</div>` : ''}
+        <div class="stack" style="margin-top:10px">
+        ${existing ? `<b>Na GitHubie jest już kopia z innego urządzenia.</b><div class="muted small">Wpisz hasło, którym ją zabezpieczyłeś. Dane z tego urządzenia połączą się z nią (nic nie zginie).</div>
+            <input class="txt" id="spw" type="password" autocomplete="current-password" placeholder="Hasło do synchronizacji">`
+        : `<b>Ustal hasło do szyfrowania</b><div class="muted small">Co najmniej 10 znaków — najlepiej kilka słów, np. „sakura-ramen-poniedziałek”. Użyjesz go raz na każdym urządzeniu.</div>
+            <input class="txt" id="spw" type="password" autocomplete="new-password" placeholder="Hasło"><input class="txt" id="spw2" type="password" autocomplete="new-password" placeholder="Powtórz hasło">`}
+        <div class="row"><span class="sp"></span><button class="btn pri" id="sconn">Połącz i zsynchronizuj</button></div></div>`;
+      $('#sconn', box).onclick = async () => {
+        const pw = $('#spw', box).value;
+        if (!existing) {
+          if (pw.length < 10) return toast('Hasło musi mieć co najmniej 10 znaków');
+          if (pw !== $('#spw2', box).value) return toast('Hasła się różnią');
+        } else if (!pw) return;
+        const cb = $('#sconn', box); cb.disabled = true; cb.textContent = 'Szyfruję i wysyłam… (kilka sekund)';
+        try {
+          await KSync.connect(token, pw, () => state, applySynced);
+          syncLast = { ok: true, msg: '' }; toast('✔ Synchronizacja włączona'); drawSyncCard();
+        } catch (e) { toast(KSync.errText(e)); cb.disabled = false; cb.textContent = 'Połącz i zsynchronizuj'; }
+      };
+      $('#spw', box).focus();
+    };
+  }
   // ---------- start ----------
   if (MINI_MODE) {
     document.title = 'Słówko';
@@ -1282,6 +1576,13 @@
     applyTheme(); renderPins();
     window.addEventListener('hashchange', () => { if (route() !== 'fiszki') { } render(); });
     render();
+    // Synchronizacja: przy otwarciu, po powrocie do aplikacji (jeśli minęła minuta) i przy chowaniu/zamykaniu, gdy są zmiany.
+    if (window.KSync && KSync.conf()) setTimeout(() => runSync(false), 1500);
+    document.addEventListener('visibilitychange', () => {
+      if (!window.KSync || !KSync.conf()) return;
+      if (document.visibilityState === 'hidden') { if (syncTimer) runSync(false); }
+      else if (Date.now() - (KSync.conf().at || 0) > 60000) runSync(false);
+    });
   }
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(() => { });

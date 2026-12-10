@@ -791,7 +791,7 @@ window.GRAMMAR = {
 ],
 [
 "p",
-"Partykuła へ (czytamy „e”) wskazuje miejsce do którego się udajemy. Konstrukcja oznacza iść do, jechać do, wracać do."
+"Partykuła へ (czytamy „え”) wskazuje miejsce do którego się udajemy. Konstrukcja oznacza iść do, jechać do, wracać do."
 ],
 [
 "ex",
@@ -1213,11 +1213,11 @@ window.GRAMMAR = {
 ],
 [
 "p",
-"W języku japońskim wyróżniamy dwa rodzaje przymiotników – i-przymiotniki oraz na-przymiotniki."
+"W języku japońskim wyróżniamy dwa rodzaje przymiotników – い-przymiotniki oraz な-przymiotniki."
 ],
 [
 "p",
-"Przedrostki „i” oraz „na” pokazują, w jaki sposób zakończony jest przymiotnik. Kiedy chcemy kogoś lub coś opisać, a przymiotnik występuję na końcu zdania, przed です, wówczas w przypadku na- przymiotników nie dodajemy „な”, a w przypadku i-przymiotników dodajemy い."
+"Końcówki „い” oraz „な” pokazują, w jaki sposób zakończony jest przymiotnik. Kiedy chcemy kogoś lub coś opisać, a przymiotnik występuję na końcu zdania, przed です, wówczas w przypadku な-przymiotników nie dodajemy „な”, a w przypadku い-przymiotników dodajemy い."
 ],
 [
 "ex",
@@ -1281,7 +1281,7 @@ window.GRAMMAR = {
 ],
 [
 "p",
-"Kiedy chcemy opisać kogoś lub coś w kolejności przymiotnik-&gt;rzeczownik, wówczas w przypadku na- przymiotników dodajemy な, a w przypadku i-przymiotników dodajemy い."
+"Kiedy chcemy opisać kogoś lub coś w kolejności przymiotnik-&gt;rzeczownik, wówczas w przypadku な-przymiotników dodajemy な, a w przypadku い-przymiotników dodajemy い."
 ],
 [
 "ex",
@@ -2095,7 +2095,7 @@ window.GRAMMAR = {
 ],
 [
 "p",
-"<ruby>欲<rt>ほ</rt></ruby>しい (hoshii) odmienia się tak jak i-przymiotnik"
+"<ruby>欲<rt>ほ</rt></ruby>しい (hoshii) odmienia się tak jak い-przymiotnik"
 ],
 [
 "ex",
@@ -2163,7 +2163,7 @@ window.GRAMMAR = {
 ],
 [
 "p",
-"Odmienia się jak i-przymiotnik"
+"Odmienia się jak い-przymiotnik"
 ],
 [
 "ex",
@@ -2273,11 +2273,11 @@ window.GRAMMAR = {
 ],
 [
 "h",
-"1.  Grupa I – w czasownikach z grupy I przed  ます ostatnim dźwiękiem jest „i”, np. かきます、のみます."
+"1.  Grupa I – w czasownikach z grupy I przed  ます ostatnim dźwiękiem jest sylaba na „い” (き、み、り…), np. かきます、のみます."
 ],
 [
 "h",
-"2. Grupa II – w czasownikach z grupy II przed ます ostatnim dźwiękiem zwykle jest „e”, a czasami także „i”, np. たべます、みせます、みます."
+"2. Grupa II – w czasownikach z grupy II przed ます ostatnim dźwiękiem zwykle jest sylaba na „え” (べ、せ、け…), a czasami także na „い”, np. たべます、みせます、みます."
 ],
 [
 "h",
@@ -2577,7 +2577,7 @@ window.GRAMMAR = {
 ],
 [
 "p",
-"Używamy tej konstrukcji, kiedy chcemy połączyć ze sobą przymiotniki. Jest to forma dla „i” przymiotników, gdzie ucinamy „i” i dodajemy „kute”"
+"Używamy tej konstrukcji, kiedy chcemy połączyć ze sobą przymiotniki. Jest to forma dla い-przymiotników, gdzie ucinamy „い” i dodajemy „くて”"
 ],
 [
 "ex",
@@ -2605,7 +2605,7 @@ window.GRAMMAR = {
 ],
 [
 "p",
-"Używamy tej konstrukcji, kiedy chcemy połączyć ze sobą przymiotniki lub rzeczowniki. Jest to forma dla „na” przymiotników, gdzie ucinamy „na” i dodajemy „de”. W przypadku rzeczowników, po prostu dodajemy „de”"
+"Używamy tej konstrukcji, kiedy chcemy połączyć ze sobą przymiotniki lub rzeczowniki. Jest to forma dla な-przymiotników, gdzie ucinamy „な” i dodajemy „で”. W przypadku rzeczowników, po prostu dodajemy „で”"
 ],
 [
 "ex",
@@ -2621,7 +2621,7 @@ window.GRAMMAR = {
 ],
 [
 "p",
-"Za pomocą „de” możemy także połączyć ze sobą dwa zdania, np."
+"Za pomocą „で” możemy także połączyć ze sobą dwa zdania, np."
 ],
 [
 "ex",
@@ -2749,7 +2749,7 @@ window.GRAMMAR = {
   const ex = (jp, pl) => `<div class="gtip-ex"><span class="jp">${jp}</span><br>${pl}</div>`;
   const tbl = (head, rows) => `<table class="tiptbl"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(rw => `<tr>${rw.map((c, i) => i ? `<td class="jp">${c}</td>` : `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
   const TIPS = [
-    [1, '1. N1 は N2 です', P + `<b>N1 は N2 です</b> = „<b>N1 to N2</b>” / „N1 jest N2”. <b>N1</b> — o kim/czym mówimy, <b>N2</b> — kim/czym on jest. Partykułę は czytamy <b>wa</b>.` +
+    [1, '1. N1 は N2 です', P + `<b>N1 は N2 です</b> = „<b>N1 to N2</b>” / „N1 jest N2”. <b>N1</b> — o kim/czym mówimy, <b>N2</b> — kim/czym on jest. Partykułę は czytamy jak <b>わ</b>.` +
       ex(`わたしは ${r('学生','がくせい')}です。`, 'Jestem studentem. (N1 = わたし, N2 = 学生)')],
     [1, '5.N1のN2', P + `<b>N1 の N2</b> = „N2 od / należący do N1”. Czytaj od końca, jak polskie „czyj?”.` +
       ex(`わたしの ${r('本','ほん')}`, 'moja książka (dosł. książka mnie)') + ex(`IMCの ${r('社員','しゃいん')}`, 'pracownik firmy IMC')],
@@ -2772,7 +2772,7 @@ window.GRAMMAR = {
       ex(`${r('山田','やまだ')}さんは ${r('木村','きむら')}さんに ${r('花','はな')}を あげました。`, 'Yamada dał Kimurze kwiaty.')],
     [7, '4. N (osoba) にもらいます', P + `Odwrotnie: <b>A は B に N を もらいます</b> = A <b>dostaje</b> N <b>od</b> B. Tutaj に znaczy „od” (zamiennie から).` +
       ex(`${r('木村','きむら')}さんは ${r('山田','やまだ')}さんに ${r('花','はな')}を もらいました。`, 'Kimura dostał kwiaty od Yamady.')],
-    [8, '1. い-przymiotniki', P + `„i” i „na” to <b>końcówki</b>, nie przedrostki. Cała odmiana w jednej tabelce:` +
+    [8, '1. い-przymiotniki', P + `„い” i „な” to <b>końcówki</b>, nie przedrostki. Cała odmiana w jednej tabelce:` +
       tbl(['', 'い-przymiotnik', 'な-przymiotnik'], [
         ['zdanie', `${r('高','たか')}いです`, `${r('静','しず')}かです`],
         ['przeczenie', `${r('高','たか')}くないです`, `${r('静','しず')}かじゃありません`],
@@ -2811,7 +2811,7 @@ window.GRAMMAR = {
       ex(`${r('雨','あめ')}が ${r('降','ふ')}っています。`, 'Pada deszcz. (właśnie teraz)')],
     [15, '1. Vてもいいです', P + `<b>Vて + もいいです</b> = „<b>można</b> V” (dosł. nawet jeśli zrobisz, jest dobrze). Pytanie <b>〜てもいいですか</b> = „Czy mogę…?”.` +
       ex(`${r('写真','しゃしん')}を ${r('撮','と')}ってもいいですか。`, 'Czy mogę zrobić zdjęcie?')],
-    [15, '2. Vてはいけません', P + `<b>Vて + はいけません</b> = „<b>nie wolno</b> V”. は czytamy <b>wa</b>.` +
+    [15, '2. Vてはいけません', P + `<b>Vて + はいけません</b> = „<b>nie wolno</b> V”. は czytamy jak <b>わ</b>.` +
       ex(`ここで ${r('写真','しゃしん')}を ${r('撮','と')}ってはいけません。`, 'Tu nie wolno robić zdjęć.')],
     [15, '3. Vています', P + `<b>Vています</b> ma dwa znaczenia:<br>1) coś dzieje się teraz (L14): ${r('食','た')}べています — jem (właśnie),<br>2) <b>stan</b>, który trwa: ${r('結婚','けっこん')}しています — jestem żonaty (bo kiedyś wziąłem ślub), ${r('住','す')}んでいます — mieszkam.`],
     [16, '2. ~くて', P + `Łączenie przymiotników jak polskie „i”: <b>い-przym.</b> ${r('高','たか')}い → ${r('高','たか')}くて, <b>な-przym. i rzeczowniki</b> ${r('静','しず')}か → ${r('静','しず')}かで, ${r('学生','がくせい')} → ${r('学生','がくせい')}で. Tylko ostatni zostaje w zwykłej formie.` +
