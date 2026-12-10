@@ -205,15 +205,15 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"このはわたしのです。- Ta książka to moja książka."
+"この<ruby>本<rt>ほん</rt></ruby>はわたしのです。- Ta książka to moja książka."
 ],
 [
 "p",
-"(możemy także powiedzieć これはわたしの本です。-To tutaj to moja książka.)"
+"(możemy także powiedzieć これはわたしの<ruby>本<rt>ほん</rt></ruby>です。-To tutaj to moja książka.)"
 ],
 [
 "ex",
-"あのはどなたですか。 - Ta osoba to kto to jest?"
+"あの<ruby>方<rt>かた</rt></ruby>はどなたですか。 - Ta osoba to kto to jest?"
 ],
 [
 "h",
@@ -253,7 +253,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"…いいえ、います。-nie, to nie tak (nie, to nie jest karta telefoniczna; nie, mylisz się)"
+"…いいえ、<ruby>違<rt>ちが</rt></ruby>います。-nie, to nie tak (nie, to nie jest karta telefoniczna; nie, mylisz się)"
 ],
 [
 "h",
@@ -281,7 +281,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"これはコンピューターのです。 - to jest książka o komputerach/komputerowa."
+"これはコンピューターの<ruby>本<rt>ほん</rt></ruby>です。 - to jest książka o komputerach/komputerowa."
 ],
 [
 "p",
@@ -289,7 +289,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"これはわたしのです。 - to jest moja ksiązka."
+"これはわたしの<ruby>本<rt>ほん</rt></ruby>です。 - to jest moja ksiązka."
 ],
 [
 "ex",
@@ -309,11 +309,11 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"A:このはたなかさんのですか。- ta książka, to książka Pana Tanaki?"
+"A:この<ruby>本<rt>ほん</rt></ruby>はたなかさんのですか。- ta książka, to książka Pana Tanaki?"
 ],
 [
 "ex",
-"B:いいえ、います。やまださんのです。-nie, tak nie jest. To Pana Yamady."
+"B:いいえ、<ruby>違<rt>ちが</rt></ruby>います。やまださんのです。-nie, tak nie jest. To Pana Yamady."
 ],
 [
 "ex",
@@ -363,7 +363,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊A: <ruby>国<rt>くに</rt></ruby>はどこですか。/　おはどちらですか。- skąd pochodzisz (z jakiego kraju)?"
+"＊A: <ruby>国<rt>くに</rt></ruby>はどこですか。/　お<ruby>国<rt>くに</rt></ruby>はどちらですか。- skąd pochodzisz (z jakiego kraju)?"
 ],
 [
 "ex",
@@ -395,7 +395,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊は２階です。- telefon jest na pierwszym piętrze."
+"＊<ruby>電話<rt>でんわ</rt></ruby>は２<ruby>階<rt>かい</rt></ruby>です。- telefon jest na pierwszym piętrze."
 ],
 [
 "p",
@@ -463,7 +463,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊A: お手洗いはどこですか。- Gdzie jest toaleta?"
+"＊A: お<ruby>手洗<rt>てあら</rt></ruby>いはどこですか。- Gdzie jest toaleta?"
 ],
 [
 "ex",
@@ -629,7 +629,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊A: 今何時ですか。- która godzina?"
+"＊A: <ruby>今<rt>いま</rt></ruby><ruby>何時<rt>なんじ</rt></ruby>ですか。- która godzina?"
 ],
 [
 "ex",
@@ -653,15 +653,15 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊毎朝６時に起きます。- każdego ranka wstaję o godzinie 6:00."
+"＊<ruby>毎朝<rt>まいあさ</rt></ruby>６<ruby>時<rt>じ</rt></ruby>に<ruby>起<rt>お</rt></ruby>きます。- każdego ranka wstaję o godzinie 6:00."
 ],
 [
 "ex",
-"＊雪は０<ruby>度<rt>ど</rt></ruby>でとけます。- śnieg topi się w temperaturze 0 stopni Celsjusza."
+"＊<ruby>雪<rt>ゆき</rt></ruby>は０<ruby>度<rt>ど</rt></ruby>でとけます。- śnieg topi się w temperaturze 0 stopni Celsjusza."
 ],
 [
 "ex",
-"＊明日６時に起きます。-jutro wstanę o 6:00."
+"＊<ruby>明日<rt>あした</rt></ruby>６<ruby>時<rt>じ</rt></ruby>に<ruby>起<rt>お</rt></ruby>きます。-jutro wstanę o 6:00."
 ],
 [
 "p",
@@ -787,7 +787,7 @@ window.GRAMMAR = {
 ],
 [
 "h",
-"1.  N (miejsce) へ行きます/来ます/帰ります (he ikimasu/kimasu/kaerimasu)"
+"1.  N (miejsce) へ<ruby>行<rt>い</rt></ruby>きます/<ruby>来<rt>き</rt></ruby>ます/<ruby>帰<rt>かえ</rt></ruby>ります (he ikimasu/kimasu/kaerimasu)"
 ],
 [
 "p",
@@ -795,19 +795,19 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊へ<ruby>行<rt>い</rt></ruby>きます。-  jadę do Tokio."
+"＊<ruby>東京<rt>とうきょう</rt></ruby>へ<ruby>行<rt>い</rt></ruby>きます。-  jadę do Tokio."
 ],
 [
 "ex",
-"＊<ruby>日本<rt>にほん</rt></ruby>へ来ました。 - przyjechałem do Japonii."
+"＊<ruby>日本<rt>にほん</rt></ruby>へ<ruby>来<rt>き</rt></ruby>ました。 - przyjechałem do Japonii."
 ],
 [
 "ex",
-"＊うちへります。- wracam do domu."
+"＊うちへ<ruby>帰<rt>かえ</rt></ruby>ります。- wracam do domu."
 ],
 [
 "h",
-"2. どこ「へ」も行きません/行きませんでした (doko [he] mo ikimasen/ ikimasendeshita)"
+"2. どこ「へ」も<ruby>行<rt>い</rt></ruby>きません/<ruby>行<rt>い</rt></ruby>きませんでした (doko [he] mo ikimasen/ ikimasendeshita)"
 ],
 [
 "p",
@@ -815,11 +815,11 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊どこ「へ」もきません。- nigdzie nie idę."
+"＊どこ「へ」も<ruby>行<rt>い</rt></ruby>きません。- nigdzie nie idę."
 ],
 [
 "ex",
-"＊も<ruby>食<rt>た</rt></ruby>べません。-nic nie jem."
+"＊<ruby>何<rt>なに</rt></ruby>も<ruby>食<rt>た</rt></ruby>べません。-nic nie jem."
 ],
 [
 "ex",
@@ -839,7 +839,7 @@ window.GRAMMAR = {
 ],
 [
 "h",
-"3. N(pojazd) で行きます/来ます/帰ります　(de ikimasu/kimasu/kaerimasu)"
+"3. N(pojazd) で<ruby>行<rt>い</rt></ruby>きます/<ruby>来<rt>き</rt></ruby>ます/<ruby>帰<rt>かえ</rt></ruby>ります　(de ikimasu/kimasu/kaerimasu)"
 ],
 [
 "p",
@@ -847,19 +847,19 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊で<ruby>行<rt>い</rt></ruby>きます。-jadę pociągiem."
+"＊<ruby>電車<rt>でんしゃ</rt></ruby>で<ruby>行<rt>い</rt></ruby>きます。-jadę pociągiem."
 ],
 [
 "ex",
-"＊タクシーでました。-przyjechałem taksówką."
+"＊タクシーで<ruby>来<rt>き</rt></ruby>ました。-przyjechałem taksówką."
 ],
 [
 "p",
-"Możemy także powiedzieć, że gdzieś idziemy na pieszo, czyli歩いて(aruite). Nie używamy wtedy partykuły で."
+"Możemy także powiedzieć, że gdzieś idziemy na pieszo, czyli<ruby>歩<rt>ある</rt></ruby>いて(aruite). Nie używamy wtedy partykuły で."
 ],
 [
 "ex",
-"＊から<ruby>歩<rt>ある</rt></ruby>いて<ruby>帰<rt>かえ</rt></ruby>りました。-wróciłem z dworca do domu na pieszo."
+"＊<ruby>駅<rt>えき</rt></ruby>から<ruby>歩<rt>ある</rt></ruby>いて<ruby>帰<rt>かえ</rt></ruby>りました。-wróciłem z dworca do domu na pieszo."
 ],
 [
 "h",
@@ -871,15 +871,15 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊と<ruby>日本<rt>にほん</rt></ruby>へ<ruby>来<rt>き</rt></ruby>ました。- przyjechałem do  Japonii z rodziną."
+"＊<ruby>家族<rt>かぞく</rt></ruby>と<ruby>日本<rt>にほん</rt></ruby>へ<ruby>来<rt>き</rt></ruby>ました。- przyjechałem do  Japonii z rodziną."
 ],
 [
 "p",
-"Możemy także robić coś samemu, czyli 一人で (hitori de). Nie używamy wtedy partykuły と."
+"Możemy także robić coś samemu, czyli <ruby>一人<rt>ひとり</rt></ruby>で (hitori de). Nie używamy wtedy partykuły と."
 ],
 [
 "ex",
-"＊で<ruby>東京<rt>とうきょう</rt></ruby>へ<ruby>行<rt>い</rt></ruby>きます。- jadę samemu do Tokio."
+"＊<ruby>一人<rt>ひとり</rt></ruby>で<ruby>東京<rt>とうきょう</rt></ruby>へ<ruby>行<rt>い</rt></ruby>きます。- jadę samemu do Tokio."
 ],
 [
 "h",
@@ -887,19 +887,19 @@ window.GRAMMAR = {
 ],
 [
 "p",
-"Zamiast pytajników takich jak np. <ruby>何時<rt>なんじ</rt></ruby>、、, możemy użyć  いつ, czyli po prostu pytania „kiedy?”"
+"Zamiast pytajników takich jak np. <ruby>何時<rt>なんじ</rt></ruby>、<ruby>何月<rt>なんがつ</rt></ruby>、<ruby>何日<rt>なんにち</rt></ruby>, możemy użyć  いつ, czyli po prostu pytania „kiedy?”"
 ],
 [
 "ex",
-"＊A: いつへ<ruby>来<rt>き</rt></ruby>ましたか。- kiedy przyjechałeś do Japonii?"
+"＊A: いつ<ruby>日本<rt>にほん</rt></ruby>へ<ruby>来<rt>き</rt></ruby>ましたか。- kiedy przyjechałeś do Japonii?"
 ],
 [
 "ex",
-"B: ３２５<ruby>日<rt>にち</rt></ruby>に<ruby>来<rt>き</rt></ruby>ました。- przyjechałem 25 marca."
+"B: ３<ruby>月<rt>がつ</rt></ruby>２５<ruby>日<rt>にち</rt></ruby>に<ruby>来<rt>き</rt></ruby>ました。- przyjechałem 25 marca."
 ],
 [
 "ex",
-"＊A: いつひろしまへ行きますか。- kiedy jedziesz do Hirosimy?"
+"＊A: いつひろしまへ<ruby>行<rt>い</rt></ruby>きますか。- kiedy jedziesz do Hirosimy?"
 ],
 [
 "ex",
@@ -915,15 +915,15 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊A: このはへ<ruby>行<rt>い</rt></ruby>きますか。- Czy ten pociąg jedzie do Koshien?"
+"＊A: この<ruby>電車<rt>でんしゃ</rt></ruby>は<ruby>甲子園<rt>こうしえん</rt></ruby>へ<ruby>行<rt>い</rt></ruby>きますか。- Czy ten pociąg jedzie do Koshien?"
 ],
 [
 "ex",
-"B: …いいえ、行きません。次の普通ですよ。- Nie, następny osobowy jedzie."
+"B: …いいえ、<ruby>行<rt>い</rt></ruby>きません。<ruby>次<rt>つぎ</rt></ruby>の<ruby>普通<rt>ふつう</rt></ruby>ですよ。- Nie, następny osobowy jedzie."
 ],
 [
 "ex",
-"＊A: 無理なダイエットは体によくないですよ。- Dieta na siłę jest nie zdrowa dla naszego organizmu"
+"＊A: <ruby>無理<rt>むり</rt></ruby>なダイエットは<ruby>体<rt>からだ</rt></ruby>によくないですよ。- Dieta na siłę jest nie zdrowa dla naszego organizmu"
 ]
 ],
 "6": [
@@ -937,7 +937,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊ジュースをみます。- piję sok."
+"＊ジュースを<ruby>飲<rt>の</rt></ruby>みます。- piję sok."
 ],
 [
 "h",
@@ -957,15 +957,15 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊をします。-pracować."
+"＊<ruby>仕事<rt>しごと</rt></ruby>をします。-pracować."
 ],
 [
 "ex",
-"＊をします。-robić zadanie domowe."
+"＊<ruby>宿題<rt>しゅくだい</rt></ruby>をします。-robić zadanie domowe."
 ],
 [
 "h",
-"3. 何をしますか　(nani wo shimasu ka) – co robisz?"
+"3. <ruby>何<rt>なに</rt></ruby>をしますか　(nani wo shimasu ka) – co robisz?"
 ],
 [
 "ex",
@@ -1021,11 +1021,11 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊A: いっしょに昼ご飯を食べませんか。- Czy nie zjadłbyś ze mną obiadu?"
+"＊A: いっしょに<ruby>昼<rt>ひる</rt></ruby>ご<ruby>飯<rt>はん</rt></ruby>を<ruby>食<rt>た</rt></ruby>べませんか。- Czy nie zjadłbyś ze mną obiadu?"
 ],
 [
 "ex",
-"B: …ええ、食べましょう。- ok, zjedzmy."
+"B: …ええ、<ruby>食<rt>た</rt></ruby>べましょう。- ok, zjedzmy."
 ],
 [
 "p",
@@ -1079,7 +1079,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊A:「ありがとう」は<ruby>英語<rt>えいご</rt></ruby>で何ですか。"
+"＊A:「ありがとう」は<ruby>英語<rt>えいご</rt></ruby>で<ruby>何<rt>なん</rt></ruby>ですか。"
 ],
 [
 "ex",
@@ -1087,7 +1087,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊A: 「Thank you」は日本語で何ですか。"
+"＊A: 「Thank you」は<ruby>日本<rt>にほん</rt></ruby><ruby>語<rt>ご</rt></ruby>で<ruby>何<rt>なん</rt></ruby>ですか。"
 ],
 [
 "ex",
@@ -1107,7 +1107,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊イーさんに本を貸しました。"
+"＊イーさんに<ruby>本<rt>ほん</rt></ruby>を<ruby>貸<rt>か</rt></ruby>しました。"
 ],
 [
 "ex",
@@ -1119,7 +1119,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊会者へ/に<ruby>電話<rt>でんわ</rt></ruby>をかけます。"
+"＊<ruby>会社<rt>かいしゃ</rt></ruby>へ/に<ruby>電話<rt>でんわ</rt></ruby>をかけます。"
 ],
 [
 "h",
@@ -1221,11 +1221,11 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊ワット先生は<ruby>新説<rt>しんせつ</rt></ruby>です。"
+"＊ワット<ruby>先生<rt>せんせい</rt></ruby>は<ruby>親切<rt>しんせつ</rt></ruby>です。"
 ],
 [
 "ex",
-"＊富士山は<ruby>高<rt>たか</rt></ruby>いです。"
+"＊<ruby>富士山<rt>ふじさん</rt></ruby>は<ruby>高<rt>たか</rt></ruby>いです。"
 ],
 [
 "p",
@@ -1285,11 +1285,11 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊ワット先生は<ruby>親切<rt>しんせつ</rt></ruby>な先生です。"
+"＊ワット<ruby>先生<rt>せんせい</rt></ruby>は<ruby>親切<rt>しんせつ</rt></ruby>な<ruby>先生<rt>せんせい</rt></ruby>です。"
 ],
 [
 "ex",
-"＊<ruby>富士山<rt>ふじさん</rt></ruby>は<ruby>高<rt>たか</rt></ruby>い山です。"
+"＊<ruby>富士山<rt>ふじさん</rt></ruby>は<ruby>高<rt>たか</rt></ruby>い<ruby>山<rt>やま</rt></ruby>です。"
 ],
 [
 "h",
@@ -1333,11 +1333,11 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊A: 日本の生活はどうですか。"
+"＊A: <ruby>日本<rt>にほん</rt></ruby>の<ruby>生活<rt>せいかつ</rt></ruby>はどうですか。"
 ],
 [
 "ex",
-"B: …楽しいです。"
+"B: …<ruby>楽<rt>たの</rt></ruby>しいです。"
 ],
 [
 "h",
@@ -1365,7 +1365,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊日本の<ruby>食<rt>た</rt></ruby>べ<ruby>物<rt>もの</rt></ruby>はおいしいですが、<ruby>高<rt>たか</rt></ruby>いです。"
+"＊<ruby>日本<rt>にほん</rt></ruby>の<ruby>食<rt>た</rt></ruby>べ<ruby>物<rt>もの</rt></ruby>はおいしいですが、<ruby>高<rt>たか</rt></ruby>いです。"
 ],
 [
 "h",
@@ -1411,31 +1411,31 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"Nが好きです – coś lubić"
+"Nが<ruby>好<rt>す</rt></ruby>きです – coś lubić"
 ],
 [
 "ex",
-"Nが嫌いです – czegoś nie lubić"
+"Nが<ruby>嫌<rt>きら</rt></ruby>いです – czegoś nie lubić"
 ],
 [
 "ex",
-"Nが上手です – być w czymś dobrym"
+"Nが<ruby>上手<rt>じょうず</rt></ruby>です – być w czymś dobrym"
 ],
 [
 "ex",
-"Nが下手です – być w czymś złym"
+"Nが<ruby>下手<rt>へた</rt></ruby>です – być w czymś złym"
 ],
 [
 "ex",
-"＊私はイタリア<ruby>料理<rt>りょうり</rt></ruby>が<ruby>好<rt>す</rt></ruby>きです。"
+"＊<ruby>私<rt>わたし</rt></ruby>はイタリア<ruby>料理<rt>りょうり</rt></ruby>が<ruby>好<rt>す</rt></ruby>きです。"
 ],
 [
 "ex",
-"＊私は日本語はわかります。"
+"＊<ruby>私<rt>わたし</rt></ruby>は<ruby>日本<rt>にほん</rt></ruby><ruby>語<rt>ご</rt></ruby>はわかります。"
 ],
 [
 "ex",
-"＊私は車があります。"
+"＊<ruby>私<rt>わたし</rt></ruby>は<ruby>車<rt>くるま</rt></ruby>があります。"
 ],
 [
 "h",
@@ -1487,23 +1487,23 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊日本語がよくわかります。"
+"＊<ruby>日本<rt>にほん</rt></ruby><ruby>語<rt>ご</rt></ruby>がよくわかります。"
 ],
 [
 "ex",
-"＊日本語が少しわかります。"
+"＊<ruby>日本<rt>にほん</rt></ruby><ruby>語<rt>ご</rt></ruby>が<ruby>少<rt>すこ</rt></ruby>しわかります。"
 ],
 [
 "ex",
-"＊日本語があまりわかりません。"
+"＊<ruby>日本<rt>にほん</rt></ruby><ruby>語<rt>ご</rt></ruby>があまりわかりません。"
 ],
 [
 "ex",
-"＊お金がたくさんあります。"
+"＊お<ruby>金<rt>かね</rt></ruby>がたくさんあります。"
 ],
 [
 "ex",
-"＊お金が<ruby>全然<rt>ぜんぜん</rt></ruby>ありません。"
+"＊お<ruby>金<rt>かね</rt></ruby>が<ruby>全然<rt>ぜんぜん</rt></ruby>ありません。"
 ],
 [
 "p",
@@ -1597,11 +1597,11 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊の<ruby>人<rt>ひと</rt></ruby>がいます。"
+"＊<ruby>男<rt>おとこ</rt></ruby>の<ruby>人<rt>ひと</rt></ruby>がいます。"
 ],
 [
 "ex",
-"＊がいます。"
+"＊<ruby>犬<rt>いぬ</rt></ruby>がいます。"
 ],
 [
 "ex",
@@ -1613,7 +1613,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊があります。"
+"＊<ruby>車<rt>くるま</rt></ruby>があります。"
 ],
 [
 "h",
@@ -1625,19 +1625,19 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊私のに<ruby>机<rt>つくえ</rt></ruby>があります。"
+"＊<ruby>私<rt>わたし</rt></ruby>の<ruby>部屋<rt>へや</rt></ruby>に<ruby>机<rt>つくえ</rt></ruby>があります。"
 ],
 [
 "ex",
-"＊にミラーさんがいます。"
+"＊<ruby>事務所<rt>じむしょ</rt></ruby>にミラーさんがいます。"
 ],
 [
 "p",
-"Kiedy chcemy się dowiedzieć gdzie znajduje się dana rzecz używamy 何 + あります, a w przypadku osoby だれ + います."
+"Kiedy chcemy się dowiedzieć gdzie znajduje się dana rzecz używamy <ruby>何<rt>なに</rt></ruby> + あります, a w przypadku osoby だれ + います."
 ],
 [
 "ex",
-"＊A:<ruby>地下<rt>ちか</rt></ruby>に何がありますか。"
+"＊A:<ruby>地下<rt>ちか</rt></ruby>に<ruby>何<rt>なに</rt></ruby>がありますか。"
 ],
 [
 "ex",
@@ -1665,11 +1665,11 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊東京ディズニーランドは<ruby>千葉県<rt>ちばけん</rt></ruby>にあります。"
+"＊<ruby>東京<rt>とうきょう</rt></ruby>ディズニーランドは<ruby>千葉県<rt>ちばけん</rt></ruby>にあります。"
 ],
 [
 "ex",
-"＊ミラーさんはにいます。"
+"＊ミラーさんは<ruby>事務所<rt>じむしょ</rt></ruby>にいます。"
 ],
 [
 "p",
@@ -1677,7 +1677,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊A:東京ディズニーランドはどこにありますか。"
+"＊A:<ruby>東京<rt>とうきょう</rt></ruby>ディズニーランドはどこにありますか。"
 ],
 [
 "ex",
@@ -1697,7 +1697,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊A:東京ディズニーランドはどこにありますか。"
+"＊A:<ruby>東京<rt>とうきょう</rt></ruby>ディズニーランドはどこにありますか。"
 ],
 [
 "ex",
@@ -1717,15 +1717,15 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊の<ruby>上<rt>うえ</rt></ruby>に<ruby>写真<rt>しゃしん</rt></ruby>があります。"
+"＊<ruby>机<rt>つくえ</rt></ruby>の<ruby>上<rt>うえ</rt></ruby>に<ruby>写真<rt>しゃしん</rt></ruby>があります。"
 ],
 [
 "ex",
-"＊は<ruby>銀行<rt>ぎんこう</rt></ruby>の<ruby>隣<rt>となり</rt></ruby>にあります。"
+"＊<ruby>郵便局<rt>ゆうびんきょく</rt></ruby>は<ruby>銀行<rt>ぎんこう</rt></ruby>の<ruby>隣<rt>となり</rt></ruby>にあります。"
 ],
 [
 "ex",
-"＊の<ruby>近<rt>ちか</rt></ruby>くに<ruby>友達<rt>ともだち</rt></ruby>に会いました。"
+"＊<ruby>駅<rt>えき</rt></ruby>の<ruby>近<rt>ちか</rt></ruby>くで<ruby>友達<rt>ともだち</rt></ruby>に<ruby>会<rt>あ</rt></ruby>いました。"
 ],
 [
 "h",
@@ -1737,7 +1737,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊の<ruby>中<rt>なか</rt></ruby>に<ruby>手紙<rt>てがみ</rt></ruby>や<ruby>写真<rt>しゃしん</rt></ruby>があります。"
+"＊<ruby>箱<rt>はこ</rt></ruby>の<ruby>中<rt>なか</rt></ruby>に<ruby>手紙<rt>てがみ</rt></ruby>や<ruby>写真<rt>しゃしん</rt></ruby>があります。"
 ],
 [
 "p",
@@ -1745,7 +1745,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊箱の中に手紙や写真などがあります。"
+"＊<ruby>箱<rt>はこ</rt></ruby>の<ruby>中<rt>なか</rt></ruby>に<ruby>手紙<rt>てがみ</rt></ruby>や<ruby>写真<rt>しゃしん</rt></ruby>などがあります。"
 ],
 [
 "h",
@@ -1795,15 +1795,15 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊りんごを四つ買いました。"
+"＊りんごを<ruby>四<rt>よっ</rt></ruby>つ<ruby>買<rt>か</rt></ruby>いました。"
 ],
 [
 "ex",
-"＊外国人の学生が二人います。"
+"＊<ruby>外国人<rt>がいこくじん</rt></ruby>の<ruby>学生<rt>がくせい</rt></ruby>が<ruby>二人<rt>ふたり</rt></ruby>います。"
 ],
 [
 "ex",
-"＊国で二か月日本語を勉強しました。"
+"＊<ruby>国<rt>くに</rt></ruby>で<ruby>二<rt>に</rt></ruby>か<ruby>月<rt>げつ</rt></ruby><ruby>日本<rt>にほん</rt></ruby><ruby>語<rt>ご</rt></ruby>を<ruby>勉強<rt>べんきょう</rt></ruby>しました。"
 ],
 [
 "p",
@@ -1815,27 +1815,27 @@ window.GRAMMAR = {
 ],
 [
 "p",
-"Na pytanie いくつ odpowiada się　一つ、二つ、三つ　itd."
+"Na pytanie いくつ odpowiada się　<ruby>一<rt>ひと</rt></ruby>つ、<ruby>二<rt>ふた</rt></ruby>つ、<ruby>三<rt>みっ</rt></ruby>つ　itd."
 ],
 [
 "ex",
-"＊A:みかんをいくつ買いましたか。"
+"＊A:みかんをいくつ<ruby>買<rt>か</rt></ruby>いましたか。"
 ],
 [
 "ex",
-"B:…八つ買いました。"
+"B:…<ruby>八<rt>やっ</rt></ruby>つ<ruby>買<rt>か</rt></ruby>いました。"
 ],
 [
 "p",
-"Przy pozostałych klasyfikatorach używa się なん, np. 何人、何回、何台 itd."
+"Przy pozostałych klasyfikatorach używa się なん, np. <ruby>何人<rt>なんにん</rt></ruby>、<ruby>何<rt>なん</rt></ruby><ruby>回<rt>かい</rt></ruby>、<ruby>何<rt>なん</rt></ruby><ruby>台<rt>だい</rt></ruby> itd."
 ],
 [
 "ex",
-"＊A:この会社に外国人が何人いますか。"
+"＊A:この<ruby>会社<rt>かいしゃ</rt></ruby>に<ruby>外国人<rt>がいこくじん</rt></ruby>が<ruby>何<rt>なん</rt></ruby><ruby>人<rt>にん</rt></ruby>いますか。"
 ],
 [
 "ex",
-"B:…五人います。"
+"B:…<ruby>五<rt>ご</rt></ruby><ruby>人<rt>にん</rt></ruby>います。"
 ],
 [
 "ex",
@@ -1843,19 +1843,19 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊A:どのぐらい日本語を勉強しましたか。"
+"＊A:どのぐらい<ruby>日本<rt>にほん</rt></ruby><ruby>語<rt>ご</rt></ruby>を<ruby>勉強<rt>べんきょう</rt></ruby>しましたか。"
 ],
 [
 "ex",
-"B:…三年勉強しました。"
+"B:…<ruby>三<rt>さん</rt></ruby><ruby>年<rt>ねん</rt></ruby><ruby>勉強<rt>べんきょう</rt></ruby>しました。"
 ],
 [
 "ex",
-"＊A:<ruby>大阪<rt>おおさか</rt></ruby>から東京までどのくらいかかりますか。"
+"＊A:<ruby>大阪<rt>おおさか</rt></ruby>から<ruby>東京<rt>とうきょう</rt></ruby>までどのくらいかかりますか。"
 ],
 [
 "ex",
-"B:しんかんせんで２時間かかります。"
+"B:しんかんせんで２<ruby>時間<rt>じかん</rt></ruby>かかります。"
 ],
 [
 "ex",
@@ -1863,15 +1863,15 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊学校に先生が30人ぐらいいます。"
+"＊<ruby>学校<rt>がっこう</rt></ruby>に<ruby>先生<rt>せんせい</rt></ruby>が30<ruby>人<rt>にん</rt></ruby>ぐらいいます。"
 ],
 [
 "ex",
-"＊１５分ぐらいかかります。"
+"＊１５<ruby>分<rt>ふん</rt></ruby>ぐらいかかります。"
 ],
 [
 "h",
-"2. Klasyfikator czasu に ~回V"
+"2. Klasyfikator czasu に ~<ruby>回<rt>かい</rt></ruby>V"
 ],
 [
 "p",
@@ -1879,7 +1879,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊一か月に二回映画を見ます。"
+"＊<ruby>一<rt>いっ</rt></ruby>か<ruby>月<rt>げつ</rt></ruby>に<ruby>二<rt>に</rt></ruby><ruby>回<rt>かい</rt></ruby><ruby>映画<rt>えいが</rt></ruby>を<ruby>見<rt>み</rt></ruby>ます。"
 ],
 [
 "h",
@@ -1891,11 +1891,11 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊パワー電気に外国人の社員が一人だけいます。"
+"＊パワー<ruby>電気<rt>でんき</rt></ruby>に<ruby>外国人<rt>がいこくじん</rt></ruby>の<ruby>社員<rt>しゃいん</rt></ruby>が<ruby>一人<rt>ひとり</rt></ruby>だけいます。"
 ],
 [
 "ex",
-"＊休みは日曜日だけです。"
+"＊<ruby>休<rt>やす</rt></ruby>みは<ruby>日曜日<rt>にちようび</rt></ruby>だけです。"
 ]
 ],
 "12": [
@@ -2005,7 +2005,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊<ruby>北海道<rt>ほっかいどう</rt></ruby>と<ruby>大阪<rt>おおさか</rt></ruby>とどちらが涼しいですか。"
+"＊<ruby>北海道<rt>ほっかいどう</rt></ruby>と<ruby>大阪<rt>おおさか</rt></ruby>とどちらが<ruby>涼<rt>すず</rt></ruby>しいですか。"
 ],
 [
 "ex",
@@ -2013,7 +2013,7 @@ window.GRAMMAR = {
 ],
 [
 "h",
-"4. N1「の中」で<ruby>何<rt>なん</rt></ruby>・どこ・だれ・いつ が いちばん przymiotnik ですか"
+"4. N1「の<ruby>中<rt>なか</rt></ruby>」で<ruby>何<rt>なに</rt></ruby>・どこ・だれ・いつ が いちばん przymiotnik ですか"
 ],
 [
 "ex",
@@ -2087,7 +2087,7 @@ window.GRAMMAR = {
 ],
 [
 "h",
-"1. N が欲しいです"
+"1. N が<ruby>欲<rt>ほ</rt></ruby>しいです"
 ],
 [
 "p",
@@ -2095,35 +2095,35 @@ window.GRAMMAR = {
 ],
 [
 "p",
-"欲しい (hoshii) odmienia się tak jak i-przymiotnik"
+"<ruby>欲<rt>ほ</rt></ruby>しい (hoshii) odmienia się tak jak i-przymiotnik"
 ],
 [
 "ex",
-"欲しい －＞ 欲しくない"
+"<ruby>欲<rt>ほ</rt></ruby>しい －＞ <ruby>欲<rt>ほ</rt></ruby>しくない"
 ],
 [
 "ex",
-"欲しかった －＞ 欲しくなかった"
+"<ruby>欲<rt>ほ</rt></ruby>しかった －＞ <ruby>欲<rt>ほ</rt></ruby>しくなかった"
 ],
 [
 "ex",
-"＊わたしは友達が欲しいです。"
+"＊わたしは<ruby>友達<rt>ともだち</rt></ruby>が<ruby>欲<rt>ほ</rt></ruby>しいです。"
 ],
 [
 "ex",
-"＊A:今何がいちばん欲しいですか。"
+"＊A:<ruby>今<rt>いま</rt></ruby><ruby>何<rt>なに</rt></ruby>がいちばん<ruby>欲<rt>ほ</rt></ruby>しいですか。"
 ],
 [
 "ex",
-"B:…車が欲しいです。"
+"B:…<ruby>車<rt>くるま</rt></ruby>が<ruby>欲<rt>ほ</rt></ruby>しいです。"
 ],
 [
 "ex",
-"＊A:子供が欲しいですか。"
+"＊A:<ruby>子供<rt>こども</rt></ruby>が<ruby>欲<rt>ほ</rt></ruby>しいですか。"
 ],
 [
 "ex",
-"B:いいえ、欲しくないです。"
+"B:いいえ、<ruby>欲<rt>ほ</rt></ruby>しくないです。"
 ],
 [
 "p",
@@ -2139,23 +2139,23 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊わたしは沖縄へ行きたいです。"
+"＊わたしは<ruby>沖縄<rt>おきなわ</rt></ruby>へ<ruby>行<rt>い</rt></ruby>きたいです。"
 ],
 [
 "ex",
-"＊わたしはてんぷらを/が食べたいです。"
+"＊わたしはてんぷらを/が<ruby>食<rt>た</rt></ruby>べたいです。"
 ],
 [
 "ex",
-"＊A:神戸で何を/が買いたいですか。"
+"＊A:<ruby>神戸<rt>こうべ</rt></ruby>で<ruby>何<rt>なに</rt></ruby>を/が<ruby>買<rt>か</rt></ruby>いたいですか。"
 ],
 [
 "ex",
-"B:靴を/が買いたいです。"
+"B:<ruby>靴<rt>くつ</rt></ruby>を/が<ruby>買<rt>か</rt></ruby>いたいです。"
 ],
 [
 "ex",
-"＊おなかが痛いですから、何も食べたくないです。"
+"＊おなかが<ruby>痛<rt>いた</rt></ruby>いですから、<ruby>何<rt>なに</rt></ruby>も<ruby>食<rt>た</rt></ruby>べたくないです。"
 ],
 [
 "p",
@@ -2167,11 +2167,11 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"食べたい －＞ 食べたくない"
+"<ruby>食<rt>た</rt></ruby>べたい －＞ <ruby>食<rt>た</rt></ruby>べたくない"
 ],
 [
 "ex",
-"食べかった －＞ 食べくなかった"
+"<ruby>食<rt>た</rt></ruby>べたかった －＞ <ruby>食<rt>た</rt></ruby>べたくなかった"
 ],
 [
 "p",
@@ -2179,7 +2179,7 @@ window.GRAMMAR = {
 ],
 [
 "h",
-"3. N(miejsce) へ Vmasu / N に行きます/来ます/帰ります"
+"3. N(miejsce) へ Vmasu / N に<ruby>行<rt>い</rt></ruby>きます/<ruby>来<rt>き</rt></ruby>ます/<ruby>帰<rt>かえ</rt></ruby>ります"
 ],
 [
 "p",
@@ -2191,15 +2191,15 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊神戸へインド料理を食べに行きます。"
+"＊<ruby>神戸<rt>こうべ</rt></ruby>へインド<ruby>料理<rt>りょうり</rt></ruby>を<ruby>食<rt>た</rt></ruby>べに<ruby>行<rt>い</rt></ruby>きます。"
 ],
 [
 "ex",
-"＊神戸へ買い物に行きます。"
+"＊<ruby>神戸<rt>こうべ</rt></ruby>へ<ruby>買<rt>か</rt></ruby>い<ruby>物<rt>もの</rt></ruby>に<ruby>行<rt>い</rt></ruby>きます。"
 ],
 [
 "ex",
-"＊日本へ美術の勉強に来ました。"
+"＊<ruby>日本<rt>にほん</rt></ruby>へ<ruby>美術<rt>びじゅつ</rt></ruby>の<ruby>勉強<rt>べんきょう</rt></ruby>に<ruby>来<rt>き</rt></ruby>ました。"
 ],
 [
 "p",
@@ -2207,7 +2207,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊あした京都のお祭りに行きます。"
+"＊あした<ruby>京都<rt>きょうと</rt></ruby>のお<ruby>祭<rt>まつ</rt></ruby>りに<ruby>行<rt>い</rt></ruby>きます。"
 ],
 [
 "h",
@@ -2223,15 +2223,15 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊あの喫茶店に入りましょう。"
+"＊あの<ruby>喫茶店<rt>きっさてん</rt></ruby>に<ruby>入<rt>はい</rt></ruby>りましょう。"
 ],
 [
 "ex",
-"＊７時にうちを出ます。"
+"＊７<ruby>時<rt>じ</rt></ruby>にうちを<ruby>出<rt>で</rt></ruby>ます。"
 ],
 [
 "h",
-"5. どこか / 何か (gdzieś / coś)"
+"5. どこか / <ruby>何<rt>なに</rt></ruby>か (gdzieś / coś)"
 ],
 [
 "ex",
@@ -2239,7 +2239,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"何か łączy się z partykułą を"
+"<ruby>何<rt>なに</rt></ruby>か łączy się z partykułą を"
 ],
 [
 "p",
@@ -2247,19 +2247,19 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊A:冬休みはどこか「へ」行きましたか。"
+"＊A:<ruby>冬休<rt>ふゆやす</rt></ruby>みはどこか「へ」<ruby>行<rt>い</rt></ruby>きましたか。"
 ],
 [
 "ex",
-"B:はい、行きました。"
+"B:はい、<ruby>行<rt>い</rt></ruby>きました。"
 ],
 [
 "ex",
-"＊のどがかわきましたから、何か「を」飲みたいです。"
+"＊のどがかわきましたから、<ruby>何<rt>なに</rt></ruby>か「を」<ruby>飲<rt>の</rt></ruby>みたいです。"
 ],
 [
 "h",
-"6. ご注文は – co Pan/i zamawia?"
+"6. ご<ruby>注文<rt>ちゅうもん</rt></ruby>は – co Pan/i zamawia?"
 ]
 ],
 "14": [
@@ -2313,15 +2313,15 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊すみませんが、この漢字の<ruby>読<rt>よ</rt></ruby>み<ruby>方<rt>かた</rt></ruby>を<ruby>教<rt>おし</rt></ruby>えてください。"
+"＊すみませんが、この<ruby>漢字<rt>かんじ</rt></ruby>の<ruby>読<rt>よ</rt></ruby>み<ruby>方<rt>かた</rt></ruby>を<ruby>教<rt>おし</rt></ruby>えてください。"
 ],
 [
 "ex",
-"＊ここに<ruby>住所<rt>じゅうしょ</rt></ruby>と名前を書いてください。"
+"＊ここに<ruby>住所<rt>じゅうしょ</rt></ruby>と<ruby>名前<rt>なまえ</rt></ruby>を<ruby>書<rt>か</rt></ruby>いてください。"
 ],
 [
 "ex",
-"＊せひ遊びに来てください。"
+"＊ぜひ<ruby>遊<rt>あそ</rt></ruby>びに<ruby>来<rt>き</rt></ruby>てください。"
 ],
 [
 "h",
@@ -2333,11 +2333,11 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊ミラーさんは今電話をかけています。"
+"＊ミラーさんは<ruby>今<rt>いま</rt></ruby><ruby>電話<rt>でんわ</rt></ruby>をかけています。"
 ],
 [
 "ex",
-"＊A:今雨が<ruby>降<rt>ふ</rt></ruby>っていますか。"
+"＊A:<ruby>今<rt>いま</rt></ruby><ruby>雨<rt>あめ</rt></ruby>が<ruby>降<rt>ふ</rt></ruby>っていますか。"
 ],
 [
 "ex",
@@ -2361,19 +2361,19 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊A:あしたも来ましょうか。"
+"＊A:あしたも<ruby>来<rt>き</rt></ruby>ましょうか。"
 ],
 [
 "ex",
-"B:ええ、１０時に来てください。"
+"B:ええ、１０<ruby>時<rt>じ</rt></ruby>に<ruby>来<rt>き</rt></ruby>てください。"
 ],
 [
 "ex",
-"＊A:傘を<ruby>貸<rt>か</rt></ruby>しましょうか。"
+"＊A:<ruby>傘<rt>かさ</rt></ruby>を<ruby>貸<rt>か</rt></ruby>しましょうか。"
 ],
 [
 "ex",
-"B:すみません。お願いします。"
+"B:すみません。お<ruby>願<rt>ねが</rt></ruby>いします。"
 ],
 [
 "ex",
@@ -2393,11 +2393,11 @@ window.GRAMMAR = {
 ],
 [
 "p",
-"Partykuła  が używana jest po takich słówkach jak 失礼です czy  すみません , co umożliwia nam wstęp do wypowiedzi. Wówczas możemy kogoś o coś poprosić, lub zwrócić komuś  uwagę."
+"Partykuła  が używana jest po takich słówkach jak <ruby>失礼<rt>しつれい</rt></ruby>です czy  すみません , co umożliwia nam wstęp do wypowiedzi. Wówczas możemy kogoś o coś poprosić, lub zwrócić komuś  uwagę."
 ],
 [
 "ex",
-"＊失礼ですが、お名前は。"
+"＊<ruby>失礼<rt>しつれい</rt></ruby>ですが、お<ruby>名前<rt>なまえ</rt></ruby>は。"
 ],
 [
 "ex",
@@ -2413,7 +2413,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊今は雨が降ります。"
+"＊<ruby>今<rt>いま</rt></ruby>は<ruby>雨<rt>あめ</rt></ruby>が<ruby>降<rt>ふ</rt></ruby>っています。"
 ]
 ],
 "15": [
@@ -2435,11 +2435,11 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊をってもいいです。"
+"＊<ruby>写真<rt>しゃしん</rt></ruby>を<ruby>撮<rt>と</rt></ruby>ってもいいです。"
 ],
 [
 "ex",
-"＊たばこをってもいいですか。"
+"＊たばこを<ruby>吸<rt>す</rt></ruby>ってもいいですか。"
 ],
 [
 "ex",
@@ -2471,7 +2471,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊ここでたばこを吸ってはいけません。<ruby>禁煙<rt>きんえん</rt></ruby>ですから。"
+"＊ここでたばこを<ruby>吸<rt>す</rt></ruby>ってはいけません。<ruby>禁煙<rt>きんえん</rt></ruby>ですから。"
 ],
 [
 "ex",
@@ -2491,19 +2491,19 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊私は<ruby>結婚<rt>けっこん</rt></ruby>しています。"
+"＊<ruby>私<rt>わたし</rt></ruby>は<ruby>結婚<rt>けっこん</rt></ruby>しています。"
 ],
 [
 "ex",
-"＊私は田中さんを<ruby>知<rt>し</rt></ruby>っています。"
+"＊<ruby>私<rt>わたし</rt></ruby>は<ruby>田中<rt>たなか</rt></ruby>さんを<ruby>知<rt>し</rt></ruby>っています。"
 ],
 [
 "ex",
-"＊私は<ruby>大阪<rt>おおさか</rt></ruby>に<ruby>住<rt>す</rt></ruby>んでいます。"
+"＊<ruby>私<rt>わたし</rt></ruby>は<ruby>大阪<rt>おおさか</rt></ruby>に<ruby>住<rt>す</rt></ruby>んでいます。"
 ],
 [
 "ex",
-"＊私はカメラを<ruby>持<rt>も</rt></ruby>っています。"
+"＊<ruby>私<rt>わたし</rt></ruby>はカメラを<ruby>持<rt>も</rt></ruby>っています。"
 ],
 [
 "h",
@@ -2565,11 +2565,11 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊朝ジョギングをして、シャワーを浴びて、会社へ行きます。"
+"＊<ruby>朝<rt>あさ</rt></ruby>ジョギングをして、シャワーを<ruby>浴<rt>あ</rt></ruby>びて、<ruby>会社<rt>かいしゃ</rt></ruby>へ<ruby>行<rt>い</rt></ruby>きます。"
 ],
 [
 "ex",
-"＊神戸へ行って、映画を見て、お茶を飲みました。"
+"＊<ruby>神戸<rt>こうべ</rt></ruby>へ<ruby>行<rt>い</rt></ruby>って、<ruby>映画<rt>えいが</rt></ruby>を<ruby>見<rt>み</rt></ruby>て、お<ruby>茶<rt>ちゃ</rt></ruby>を<ruby>飲<rt>の</rt></ruby>みました。"
 ],
 [
 "h",
@@ -2593,11 +2593,11 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊ミラーさんは若くて、元気です。"
+"＊ミラーさんは<ruby>若<rt>わか</rt></ruby>くて、<ruby>元気<rt>げんき</rt></ruby>です。"
 ],
 [
 "ex",
-"＊昨日は天気がよくて、暑かったです。"
+"＊<ruby>昨日<rt>きのう</rt></ruby>は<ruby>天気<rt>てんき</rt></ruby>がよくて、<ruby>暑<rt>あつ</rt></ruby>かったです。"
 ],
 [
 "h",
@@ -2609,15 +2609,15 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊カリナさんはインドネシア人で、京都大学の留学生です。"
+"＊カリナさんはインドネシア<ruby>人<rt>じん</rt></ruby>で、<ruby>京都<rt>きょうと</rt></ruby><ruby>大学<rt>だいがく</rt></ruby>の<ruby>留学生<rt>りゅうがくせい</rt></ruby>です。"
 ],
 [
 "ex",
-"＊ミラーさんはハンサムで、親切です。"
+"＊ミラーさんはハンサムで、<ruby>親切<rt>しんせつ</rt></ruby>です。"
 ],
 [
 "ex",
-"＊奈良は静かで、きれいな町です。"
+"＊<ruby>奈良<rt>なら</rt></ruby>は<ruby>静<rt>しず</rt></ruby>かで、きれいな<ruby>町<rt>まち</rt></ruby>です。"
 ],
 [
 "p",
@@ -2625,7 +2625,7 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊カリナさんは学生で、マリアさんは主婦です。"
+"＊カリナさんは<ruby>学生<rt>がくせい</rt></ruby>で、マリアさんは<ruby>主婦<rt>しゅふ</rt></ruby>です。"
 ],
 [
 "p",
@@ -2633,11 +2633,11 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊この部屋は狭くて、きれいです。ŹLE"
+"＊この<ruby>部屋<rt>へや</rt></ruby>は<ruby>狭<rt>せま</rt></ruby>くて、きれいです。ŹLE"
 ],
 [
 "ex",
-"＊この部屋は狭いですが、きれいです。DOBRZE"
+"＊この<ruby>部屋<rt>へや</rt></ruby>は<ruby>狭<rt>せま</rt></ruby>いですが、きれいです。DOBRZE"
 ],
 [
 "h",
@@ -2649,11 +2649,11 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊国へ帰ってから、父の会社に働きます。"
+"＊<ruby>国<rt>くに</rt></ruby>へ<ruby>帰<rt>かえ</rt></ruby>ってから、<ruby>父<rt>ちち</rt></ruby>の<ruby>会社<rt>かいしゃ</rt></ruby>に<ruby>働<rt>はたら</rt></ruby>きます。"
 ],
 [
 "ex",
-"＊コンサートが終わってから、レストランで食事しました。"
+"＊コンサートが<ruby>終<rt>お</rt></ruby>わってから、レストランで<ruby>食事<rt>しょくじ</rt></ruby>しました。"
 ],
 [
 "h",
@@ -2669,15 +2669,15 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊大阪は食べ物がおいしいです。"
+"＊<ruby>大阪<rt>おおさか</rt></ruby>は<ruby>食<rt>た</rt></ruby>べ<ruby>物<rt>もの</rt></ruby>がおいしいです。"
 ],
 [
 "ex",
-"＊ドイツのフランケンはワインが有名です。"
+"＊ドイツのフランケンはワインが<ruby>有名<rt>ゆうめい</rt></ruby>です。"
 ],
 [
 "ex",
-"＊マリアさんは髪が長いです。"
+"＊マリアさんは<ruby>髪<rt>かみ</rt></ruby>が<ruby>長<rt>なが</rt></ruby>いです。"
 ],
 [
 "h",
@@ -2689,11 +2689,11 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊A: 大学までどうやって行きますか。"
+"＊A: <ruby>大学<rt>だいがく</rt></ruby>までどうやって<ruby>行<rt>い</rt></ruby>きますか。"
 ],
 [
 "ex",
-"B: …京都駅から１６番のバスに乗って、大学前で降ります。"
+"B: …<ruby>京都<rt>きょうと</rt></ruby><ruby>駅<rt>えき</rt></ruby>から１６<ruby>番<rt>ばん</rt></ruby>のバスに<ruby>乗<rt>の</rt></ruby>って、<ruby>大学<rt>だいがく</rt></ruby><ruby>前<rt>まえ</rt></ruby>で<ruby>降<rt>お</rt></ruby>ります。"
 ],
 [
 "h",
@@ -2709,11 +2709,130 @@ window.GRAMMAR = {
 ],
 [
 "ex",
-"＊A: サントスさんはどの人ですか。"
+"＊A: サントスさんはどの<ruby>人<rt>ひと</rt></ruby>ですか。"
 ],
 [
 "ex",
-"B: …あの背が高くて、髪が黒い人です。"
+"B: …あの<ruby>背<rt>せ</rt></ruby>が<ruby>高<rt>たか</rt></ruby>くて、<ruby>髪<rt>かみ</rt></ruby>が<ruby>黒<rt>くろ</rt></ruby>い<ruby>人<rt>ひと</rt></ruby>です。"
 ]
 ]
 };
+
+// Ściągawka: jak tworzyć formę て (wstawiona po opisie grup czasowników w lekcji 14).
+(function () {
+  const r = (k, f) => `<ruby>${k}<rt>${f}</rt></ruby>`;
+  const row = (end, te, ex) => `<tr><td class="jp">${end}</td><td class="jp"><b>${te}</b></td><td class="jp">${ex}</td></tr>`;
+  const html = `<h5>Grupa I — zależy od sylaby przed ます</h5>
+  <table class="te"><thead><tr><th>przed ます</th><th>forma て</th><th>przykłady</th></tr></thead><tbody>
+  ${row('い・ち・り', 'って', `${r('買','か')}います → ${r('買','か')}って<br>${r('待','ま')}ちます → ${r('待','ま')}って<br>${r('帰','かえ')}ります → ${r('帰','かえ')}って`)}
+  ${row('み・び・に', 'んで', `${r('飲','の')}みます → ${r('飲','の')}んで<br>${r('呼','よ')}びます → ${r('呼','よ')}んで<br>${r('死','し')}にます → ${r('死','し')}んで`)}
+  ${row('き', 'いて', `${r('書','か')}きます → ${r('書','か')}いて<br>${r('聞','き')}きます → ${r('聞','き')}いて`)}
+  ${row('ぎ', 'いで', `${r('急','いそ')}ぎます → ${r('急','いそ')}いで<br>${r('泳','およ')}ぎます → ${r('泳','およ')}いで`)}
+  ${row('し', 'して', `${r('貸','か')}します → ${r('貸','か')}して<br>${r('話','はな')}します → ${r('話','はな')}して`)}
+  <tr class="exc"><td colspan="3">⚠ Wyjątek: <span class="jp">${r('行','い')}きます → <b>${r('行','い')}って</b></span> (nie いいて)</td></tr>
+  </tbody></table>
+  <h5>Grupa II — zamiast ます dodajemy て</h5>
+  <table class="te"><tbody>${row('〜ます', '〜て', `${r('食','た')}べます → ${r('食','た')}べて<br>${r('見','み')}ます → ${r('見','み')}て<br>${r('起','お')}きます → ${r('起','お')}きて`)}</tbody></table>
+  <h5>Grupa III — czasowniki nieregularne</h5>
+  <table class="te"><tbody>${row(`${r('来','き')}ます`, `${r('来','き')}て`, `${r('来','き')}ます → ${r('来','き')}て`)}${row('します', 'して', `します → して<br>${r('勉強','べんきょう')}します → ${r('勉強','べんきょう')}して`)}</tbody></table>
+  <div class="tip">💡 Do zapamiętania: <b>い・ち・り → って</b>, <b>み・び・に → んで</b>, <b>き → いて</b>, <b>ぎ → いで</b>, <b>し → して</b>.</div>`;
+  const L = window.GRAMMAR && window.GRAMMAR['14'];
+  if (!L) return;
+  const at = L.findIndex(([t, h]) => /Grupa III – zamiast/.test(h));
+  L.splice(at >= 0 ? at + 1 : L.length, 0, ['h', 'Jak tworzyć formę て — ściągawka'], ['tbl', html]);
+})();
+
+// Dodatkowe wyjaśnienia „💡 Prościej” tam, gdzie notatki są zbyt skrótowe: [lekcja, początek nagłówka, html].
+(function () {
+  const r = (k, f) => `<ruby>${k}<rt>${f}</rt></ruby>`;
+  const P = '<b>💡 Prościej:</b> ';
+  const ex = (jp, pl) => `<div class="gtip-ex"><span class="jp">${jp}</span><br>${pl}</div>`;
+  const tbl = (head, rows) => `<table class="tiptbl"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(rw => `<tr>${rw.map((c, i) => i ? `<td class="jp">${c}</td>` : `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+  const TIPS = [
+    [1, '1. N1 は N2 です', P + `<b>N1 は N2 です</b> = „<b>N1 to N2</b>” / „N1 jest N2”. <b>N1</b> — o kim/czym mówimy, <b>N2</b> — kim/czym on jest. Partykułę は czytamy <b>wa</b>.` +
+      ex(`わたしは ${r('学生','がくせい')}です。`, 'Jestem studentem. (N1 = わたし, N2 = 学生)')],
+    [1, '5.N1のN2', P + `<b>N1 の N2</b> = „N2 od / należący do N1”. Czytaj od końca, jak polskie „czyj?”.` +
+      ex(`わたしの ${r('本','ほん')}`, 'moja książka (dosł. książka mnie)') + ex(`IMCの ${r('社員','しゃいん')}`, 'pracownik firmy IMC')],
+    [2, '4. S1 かS2 か', P + `<b>S</b> = całe zdanie. Dwa pytania z か jedno po drugim = „<b>czy… czy…?</b>”. W odpowiedzi podajesz tylko wybraną rzecz, bez はい/いいえ.` +
+      ex('これは「９」ですか、「７」ですか。 …「９」です。', 'Czy to 9, czy 7? — To 9.')],
+    [3, '2. N1 は N2 (miejsce) です', P + `<b>N1 は N2 です</b>, gdy N2 to miejsce = „<b>N1 jest w N2 / tam</b>”.` +
+      ex('トイレは あそこです。', 'Toaleta jest tam.')],
+    [4, '2. Vます', P + 'Cztery formy grzecznego czasownika:' +
+      tbl(['', 'teraz / przyszłość', 'przeszłość'], [
+        ['twierdząco', `${r('行','い')}きます<br><small>idę / pójdę</small>`, `${r('行','い')}きました<br><small>poszedłem</small>`],
+        ['przecząco', `${r('行','い')}きません<br><small>nie idę / nie pójdę</small>`, `${r('行','い')}きませんでした<br><small>nie poszedłem</small>`]]) +
+      'Zapamiętaj: <b>ん</b> na końcu = „nie”, <b>〜た / でした</b> = przeszłość.'],
+    [4, '3. N (czas) にV', P + `<b>に</b> stawiamy po konkretnym czasie: ${r('６時','ろくじ')}に, ${r('７月','しちがつ')}に, ${r('日曜日','にちようび')}に. <b>Bez に</b> mówimy słowa względne: きょう, あした, まいあさ, らいしゅう.` +
+      ex(`あした ${r('行','い')}きます。`, 'Jutro pójdę. (bez に)')],
+    [5, '2. どこ「へ」も', P + `<b>pytajnik + も + przeczenie</b> = „nikt / nic / nigdzie”. Czasownik musi być przeczący (〜ません).` +
+      tbl(['pytajnik', '+ も + 〜ません'], [['どこ (gdzie)', 'どこ「へ」も → nigdzie'], ['なに (co)', 'なにも → nic'], ['だれ (kto)', 'だれも → nikt']])],
+    [5, '4. N (człowiek', P + `<b>N と</b> = „<b>z N</b>” (razem z kimś). Sam: ${r('一人','ひとり')}で — wtedy bez と.` +
+      ex(`${r('友達','ともだち')}と ${r('行','い')}きます。`, 'Idę z przyjacielem.')],
+    [7, '3. N(osoba) にあげます', P + `Kierunek: od osoby z <b>は</b> do osoby z <b>に</b>. <b>A は B に N を あげます</b> = A daje B rzecz N.` +
+      ex(`${r('山田','やまだ')}さんは ${r('木村','きむら')}さんに ${r('花','はな')}を あげました。`, 'Yamada dał Kimurze kwiaty.')],
+    [7, '4. N (osoba) にもらいます', P + `Odwrotnie: <b>A は B に N を もらいます</b> = A <b>dostaje</b> N <b>od</b> B. Tutaj に znaczy „od” (zamiennie から).` +
+      ex(`${r('木村','きむら')}さんは ${r('山田','やまだ')}さんに ${r('花','はな')}を もらいました。`, 'Kimura dostał kwiaty od Yamady.')],
+    [8, '1. い-przymiotniki', P + `„i” i „na” to <b>końcówki</b>, nie przedrostki. Cała odmiana w jednej tabelce:` +
+      tbl(['', 'い-przymiotnik', 'な-przymiotnik'], [
+        ['zdanie', `${r('高','たか')}いです`, `${r('静','しず')}かです`],
+        ['przeczenie', `${r('高','たか')}くないです`, `${r('静','しず')}かじゃありません`],
+        ['przed rzeczownikiem', `${r('高','たか')}い ${r('山','やま')}`, `${r('静','しず')}かな ${r('町','まち')}`]]) +
+      'Uwaga: いい → よくない. きれい i ゆうめい kończą się na い, ale są な-przymiotnikami.'],
+    [9, '1. Nがあります', P + `Te słowa opisują <b>stan lub odczucie</b>, nie czynność, więc rzecz dostaje <b>が</b>, a nie を: ある, わかる, ${r('好','す')}き, ${r('嫌','きら')}い, ${r('上手','じょうず')}, ${r('下手','へた')}.` +
+      ex(`わたしは すしが ${r('好','す')}きです。`, 'Lubię sushi.')],
+    [10, '2. N1(miejsce)', P + `Dwa podobne wzory różni to, <b>co jest nową informacją</b>:` +
+      ex(`${r('部屋','へや')}に ${r('机','つくえ')}が あります。`, 'W pokoju <b>jest biurko</b>. (mówimy, CO jest w miejscu)') +
+      ex(`${r('机','つくえ')}は ${r('部屋','へや')}に あります。`, 'Biurko <b>jest w pokoju</b>. (mówimy, GDZIE jest rzecz, o której już wiadomo — punkt 3)') +
+      '<b>います</b> — ludzie i zwierzęta, <b>あります</b> — rzeczy i rośliny.'],
+    [10, '4. N1 (rzecz', P + `<b>N1 の N2(pozycja)</b> = „N2 względem N1”, czyli dosłownie „góra biurka”, „bok banku”.` +
+      ex(`${r('机','つくえ')}の ${r('上','うえ')}`, 'na biurku') + ex(`${r('銀行','ぎんこう')}の ${r('隣','となり')}`, 'obok banku')],
+    [11, '1. Klasyfikatory', P + `Kolejność jest inna niż po polsku: <b>rzecz + partykuła + liczba z klasyfikatorem + czasownik</b>.` +
+      ex(`りんごを ${r('四','よっ')}つ ${r('買','か')}いました。`, 'Kupiłem 4 jabłka.') +
+      `Klasyfikator zależy od tego, co liczymy: 〜つ (rzeczy, do 10), 〜${r('人','にん')} (osoby: ${r('一人','ひとり')}, ${r('二人','ふたり')}, ${r('三人','さんにん')}), 〜${r('回','かい')} (razy), 〜${r('台','だい')} (maszyny).`],
+    [12, '1. Przymiotnik', P + 'Czas przeszły w jednej tabelce:' +
+      tbl(['', 'teraz', 'przeszłość'], [
+        ['い-przym.', 'あついです', 'あつかったです'],
+        ['い-przym. (nie)', 'あつくないです', 'あつくなかったです'],
+        ['な-przym. / N', `${r('雨','あめ')}です`, `${r('雨','あめ')}でした`],
+        ['な-przym. / N (nie)', `${r('簡単','かんたん')}じゃありません`, `${r('簡単','かんたん')}じゃありませんでした`]]) +
+      'Uwaga: いい → よかったです.'],
+    [12, '2. N1 は N2 より', P + `<b>N1 は N2 より A です</b> = „N1 jest bardziej A <b>niż</b> N2”. より = „niż” i stoi po tym, z czym porównujemy.` +
+      ex(`この ${r('車','くるま')}は あの ${r('車','くるま')}より ${r('大','おお')}きいです。`, 'Ten samochód jest większy niż tamten.')],
+    [12, '4. N1「の中」で', P + `<b>N1 (grupa) で + pytajnik が いちばん A ですか</b> = „Co/kto/kiedy z N1 jest najbardziej A?”. いちばん = „najbardziej”.` +
+      ex(`${r('日本料理','にほんりょうり')}の ${r('中','なか')}で ${r('何','なに')}が いちばん おいしいですか。`, 'Co jest najsmaczniejsze z japońskich potraw?') +
+      ex(`${r('一年','いちねん')}で いつが いちばん ${r('寒','さむ')}いですか。 …${r('二月','にがつ')}が いちばん ${r('寒','さむ')}いです。`, 'Kiedy w roku jest najzimniej? — Najzimniej jest w lutym.')],
+    [13, '3. N(miejsce) へ Vmasu', P + `<b>Vmasu</b> = czasownik bez ます: ${r('食','た')}べます → ${r('食','た')}べ. Wzór: <b>miejsce へ + cel に + ${r('行','い')}きます</b> = „idę gdzieś, żeby coś zrobić”.` +
+      ex(`${r('神戸','こうべ')}へ ${r('食','た')}べに ${r('行','い')}きます。`, 'Jadę do Kobe zjeść.')],
+    [13, '4. N に V / N を V', P + `${r('入','はい')}ります (wchodzić) łączy się z <b>に</b> — dokąd wchodzę. ${r('出','で')}ます (wychodzić) łączy się z <b>を</b> — skąd wychodzę.`],
+    [13, '6. ご注文は', P + `Krótkie pytanie kelnera: <b>ご${r('注文','ちゅうもん')}は？</b> — „Co państwo zamawiają?”. To skrót od ご${r('注文','ちゅうもん')}は ${r('何','なん')}ですか. ご to grzecznościowy przedrostek, jak お.`],
+    [14, '5. S1がS2', P + `Tutaj が nie znaczy „ale”. Tylko <b>łagodzi wstęp</b> przed prośbą lub uwagą, jak polskie „przepraszam, (ale)…”.` +
+      ex(`すみませんが、${r('塩','しお')}を ${r('取','と')}ってください。`, 'Przepraszam, proszę podać sól.')],
+    [14, '6. NがV', P + `Gdy opisujemy to, co <b>widzimy i co się dzieje</b> (pogoda, zjawisko), podmiot dostaje <b>が</b>.` +
+      ex(`${r('雨','あめ')}が ${r('降','ふ')}っています。`, 'Pada deszcz. (właśnie teraz)')],
+    [15, '1. Vてもいいです', P + `<b>Vて + もいいです</b> = „<b>można</b> V” (dosł. nawet jeśli zrobisz, jest dobrze). Pytanie <b>〜てもいいですか</b> = „Czy mogę…?”.` +
+      ex(`${r('写真','しゃしん')}を ${r('撮','と')}ってもいいですか。`, 'Czy mogę zrobić zdjęcie?')],
+    [15, '2. Vてはいけません', P + `<b>Vて + はいけません</b> = „<b>nie wolno</b> V”. は czytamy <b>wa</b>.` +
+      ex(`ここで ${r('写真','しゃしん')}を ${r('撮','と')}ってはいけません。`, 'Tu nie wolno robić zdjęć.')],
+    [15, '3. Vています', P + `<b>Vています</b> ma dwa znaczenia:<br>1) coś dzieje się teraz (L14): ${r('食','た')}べています — jem (właśnie),<br>2) <b>stan</b>, który trwa: ${r('結婚','けっこん')}しています — jestem żonaty (bo kiedyś wziąłem ślub), ${r('住','す')}んでいます — mieszkam.`],
+    [16, '2. ~くて', P + `Łączenie przymiotników jak polskie „i”: <b>い-przym.</b> ${r('高','たか')}い → ${r('高','たか')}くて, <b>な-przym. i rzeczowniki</b> ${r('静','しず')}か → ${r('静','しず')}かで, ${r('学生','がくせい')} → ${r('学生','がくせい')}で. Tylko ostatni zostaje w zwykłej formie.` +
+      ex(`ミラーさんは ${r('若','わか')}くて、${r('元気','げんき')}です。`, 'Miller jest młody i pełen energii.')],
+    [16, '4. V1てからV2', P + `<b>V1て + から</b> = „<b>po tym, jak</b> V1”. W formie て jest tylko pierwszy czasownik. Czas całego zdania pokazuje ostatni.` +
+      ex(`${r('国','くに')}へ ${r('帰','かえ')}ってから、${r('働','はたら')}きます。`, 'Po powrocie do kraju będę pracować.')],
+    [16, '5. N1はN2が', P + `pełny wzór to <b>N1 は N2 が A</b> (A = przymiotnik).<br>
+      <b>N1</b> — o kim/czym mówimy, <b>N2</b> — która jego część lub cecha, <b>A</b> — jaka ona jest.<br>
+      Po polsku najczęściej: „<b>N1 ma A N2</b>” albo „<b>w N1 N2 jest A</b>”.` +
+      ex(`マリアさんは ${r('髪','かみ')}が ${r('長','なが')}いです。`, `Maria <b>ma długie włosy</b>. (N1 = マリアさん, N2 = ${r('髪','かみ')}, A = ${r('長','なが')}い)`) +
+      ex(`${r('大阪','おおさか')}は ${r('食','た')}べ${r('物','もの')}が おいしいです。`, `<b>W Osace jedzenie jest smaczne.</b> (N1 = ${r('大阪','おおさか')}, N2 = ${r('食','た')}べ${r('物','もの')}, A = おいしい)`) +
+      'Zapamiętaj: <b>は</b> wskazuje temat (całość), <b>が</b> — tę jedną cechę, którą opisujemy.'],
+    [16, '7.どのN', P + `<b>どの + N</b> = „<b>który</b> N?” (z kilku). Samo <b>どれ</b> (L8) stoi bez rzeczownika.` +
+      ex(`どの ${r('人','ひと')}ですか。 …あの ${r('人','ひと')}です。`, 'Która to osoba? — Tamta.')],
+  ];
+  const norm = h => h.replace(/<rt>.*?<\/rt>/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  for (const [l, head, html] of TIPS) {
+    const L = window.GRAMMAR && window.GRAMMAR[String(l)]; if (!L) continue;
+    const at = L.findIndex(([t, h]) => t === 'h' && norm(h).startsWith(norm(head)));
+    if (at < 0) { console.warn('Brak nagłówka dla wyjaśnienia:', l, head); continue; }
+    let k = at + 1; while (k < L.length && L[k][0] === 'p') k++;   // po opisie, przed przykładami
+    L.splice(k, 0, ['tip', html]);
+  }
+})();

@@ -3,25 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Nihongo — nauka słówek</title>
+  <title>Kitoru — nauka japońskiego</title>
   <meta name="theme-color" content="#c8402f">
   <meta name="description" content="Fiszki z powtórkami, quizy i mini okno do nauki japońskich słówek">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="style.css">
+  <script>try{var t=((JSON.parse(localStorage.getItem("nihongo-v1")||"{}").settings)||{}).theme||"auto";if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}</script>
+  <link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
   <div class="app">
-    <header class="top"><span class="logo">日本語</span><h1>Nihongo</h1><span class="sp"></span><span class="muted small">Minna no Nihongo · L1–16</span></header>
+    <header class="top"><span class="logo">日本語</span><h1>Kitoru</h1><span class="sp"></span><nav class="hicons"></nav></header>
     <nav class="tabs"></nav>
     <main id="view"></main>
   </div>
-  <script src="vocab.js"></script>
-  <script src="grammar.js"></script>
-  <script src="particles.js"></script>
-  <script src="sentences.js"></script>
-  <script src="kana.js"></script>
-  <script src="app.js"></script>
+  <script src="vocab.js?v=18"></script>
+  <script src="grammar.js?v=18"></script>
+  <script src="particles.js?v=18"></script>
+  <script src="sentences.js?v=18"></script>
+  <script src="tests.js?v=18"></script>
+  <script src="kana.js?v=18"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>

@@ -1,17 +1,19 @@
-# Nihongo — nauka słówek
+# Kitoru — nauka japońskiego
 
 Aplikacja do nauki japońskich słówek z lekcji 1–16 (Minna no Nihongo), zrobiona jako instalowana aplikacja webowa (PWA). Działa na komputerze i telefonie, także bez internetu. Postęp jest zapisany na urządzeniu (localStorage).
 
 ## Zakładki
 
-- **Start**: co dziś do zrobienia, seria dni nauki.
+- **Start**: co dziś do zrobienia, seria dni nauki, słówko dnia.
 - **Fiszki**: powtórki rozłożone w czasie. Znane słówka wracają coraz rzadziej, błędne szybko wracają. Odpowiadasz na trzy sposoby: wpisując, wybierając z 4 albo klikając „Znam / Nie znam”. Po odpowiedzi widać przykładowe zdanie. Słówka, które sprawiały kłopot, idą na początek powtórki, wracają częściej i można je przećwiczyć osobno przyciskiem „Utrwal trudne”.
 - **Quiz**: losowy test z wybranych lekcji, wynik i lista błędów.
-- **Mini okno**: małe okienko (w Edge/Chrome zawsze na wierzchu), które co X minut pokazuje słówko i wysyła powiadomienie Windows.
-- **Słówka**: lista i wyszukiwarka z przykładowym zdaniem przy każdym słówku, dodawanie własnych słówek.
-- **Gramatyka**: notatki z plików GRAMATYKA do każdej lekcji (z furiganą i odsłuchem przykładów) oraz ćwiczenia z partykuł (ok. 160 zdań, częściej wracają te z błędem).
+- **Testy**: dwa stałe testy do każdej lekcji (słownictwo; gramatyka i partykuły, zaliczenie od 80%) oraz dwa egzaminy próbne w stylu JLPT N5 (słownictwo, gramatyka, czytanie, słuchanie). Najlepszy wynik jest zapamiętany.
+- **Randomki** (ikona 窓 w rogu): małe okienko (w Edge/Chrome zawsze na wierzchu), które co X minut pokazuje losowe słówko z wybranych lekcji lub grup i wysyła powiadomienie Windows.
+- **Słówka**: lista i wyszukiwarka z przykładowym zdaniem przy każdym słówku, dodawanie własnych słówek i grupy słówek (📁), których można się uczyć w Fiszkach, Quizie i Randomkach.
+- **Gramatyka**: notatki z plików GRAMATYKA do każdej lekcji (z furiganą i odsłuchem przykładów, w lekcji 14 ściągawka formy て) oraz ćwiczenia z partykuł (ok. 160 zdań, częściej wracają te z błędem).
+- **Notatki**: karteczki samoprzylepne (5 kolorów, zapisują się same; 📌 przypina karteczkę na ekranie — przeciąga się ją za taśmę i zostaje na każdej zakładce; szybka karteczka przyciskiem 📝 w rogu z każdego miejsca) i dłuższe notatki, które można przypisać do lekcji — widać je wtedy pod gramatyką tej lekcji.
 - **Postępy**: wykres 14 dni, trafność, stan kart, postęp lekcji.
-- **Ustawienia**: lekcje, kierunek, limit nowych, kopia postępu (eksport/import między urządzeniami).
+- **Ustawienia**: motyw (auto, jasny, ciemny; szybki przełącznik ☾/☀ w rogu), lekcje, kierunek, limit nowych, kopia postępu (eksport/import między urządzeniami).
 
 ## Odpowiedzi po japońsku
 
@@ -33,6 +35,6 @@ Potem http://localhost:8765. Żeby zainstalować aplikację na telefonie, strona
 
 ## Dane
 
-- `vocab.js`: słówka, `grammar.js`: notatki z gramatyki, `particles.js`: ćwiczenia z partykuł, `sentences.js`: przykładowe zdania (zapis `漢字[かな]` to furigana).
+- `vocab.js`: słówka, `grammar.js`: notatki z gramatyki, `particles.js`: ćwiczenia z partykuł, `sentences.js`: przykładowe zdania, `tests.js`: pytania do testów z lekcji i egzaminów N5 (zapis `漢字[かな]` to furigana).
 
 `vocab.js` i `grammar.js` powstały z plików `SŁÓWKA-*.docx` i PDF-ów z folderu „Lekcje jepońskiego/Zbiór lekcji”.

@@ -1,4 +1,4 @@
-// Nihongo — fiszki, quiz, mini okno i statystyki. Dane w localStorage.
+// Kitoru — fiszki, quiz, mini okno i statystyki. Dane w localStorage.
 (function () {
   'use strict';
   const KEY = 'nihongo-v1';
@@ -7,10 +7,12 @@
 
   // ---------- dane ----------
   function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+  // Polskie znaczenie z dużej litery (pomija nawiasy na początku, np. „(na) …”).
+  const cap = p => String(p || '').replace(/^((?:\([^)]*\)\s*)*[^\p{L}]*)(\p{L})/u, (m, a, b) => a + b.toUpperCase());
   let WORDS = [], BY_ID = {};
   function buildWords() {
-    WORDS = window.VOCAB.map(([l, r, k, h, p]) => ({ id: hash(l + '|' + h + '|' + r), l, r, k, h, p }));
-    for (const c of state.custom) WORDS.push({ ...c, l: 99, own: true });
+    WORDS = window.VOCAB.map(([l, r, k, h, p]) => ({ id: hash(l + '|' + h + '|' + r), l, r, k, h, p: cap(p) }));
+    for (const c of state.custom) WORDS.push({ ...c, p: cap(c.p), l: 99, own: true });
     BY_ID = {}; for (const w of WORDS) BY_ID[w.id] = w;
   }
   const LESSONS = () => [...new Set(WORDS.map(w => w.l))].sort((a, b) => a - b);
@@ -21,7 +23,7 @@
   function load() {
     let s; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
     s = s || {};
-    return { v: 1, settings: { ...DEFAULTS, ...(s.settings || {}) }, cards: s.cards || {}, days: s.days || {}, custom: s.custom || [], parts: s.parts || {} };
+    return { v: 1, settings: { ...DEFAULTS, ...(s.settings || {}) }, cards: s.cards || {}, days: s.days || {}, custom: s.custom || [], parts: s.parts || {}, tests: s.tests || {}, groups: s.groups || [], notes: s.notes || [], stickies: s.stickies || [] };
   }
   let state = load();
   function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
@@ -40,6 +42,20 @@
     for (const w of WORDS) if (set.has(w.l)) for (const d of dirs) out.push({ w, d, id: cid(w, d) });
     return out;
   }
+  // Grupy słówek (foldery użytkownika): { id, name, w: [id słówek] }.
+  const grp = id => state.groups.find(g => g.id === id);
+  function groupItems(gids = [], dir = state.settings.dir) {
+    const dirs = dir === 'mix' ? ['j', 'p'] : dir === 'jp-pl' ? ['j'] : ['p'];
+    const ids = new Set(gids.flatMap(g => grp(g)?.w || [])), out = [];
+    for (const id of ids) { const w = BY_ID[id]; if (w) for (const d of dirs) out.push({ w, d, id: cid(w, d) }); }
+    return out;
+  }
+  // Słówka z lekcji i grup razem, bez powtórzeń.
+  function poolItems(lessons, gids, dir) {
+    const seen = new Set();
+    return [...items(lessons, dir), ...groupItems(gids, dir)].filter(it => !seen.has(it.id) && seen.add(it.id));
+  }
+  const groupChips = (id, sel) => state.groups.length ? `<div><b>Grupy słówek</b><div class="chips" id="${id}" style="margin-top:6px">${state.groups.map(g => `<span class="chip grpchip ${sel.includes(g.id) ? 'on' : ''}" data-g="${g.id}">📁 ${esc(g.name)} <small>${g.w.length}</small></span>`).join('')}</div></div>` : '';
   const st = it => state.cards[it.id];
   const isDue = (it, now = Date.now()) => st(it) && st(it).due <= now;
   // Nowa karta PL → JP pojawia się dopiero, gdy słówko było już widziane w kierunku JP → PL.
@@ -105,10 +121,16 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
   const cleanJp = s => (s || '').replace(/[「」~〜]/g, '');
+  // Najładniejszy dostępny głos japoński: najpierw neuronowe (Edge: „Natural/Online”), potem Google, na końcu systemowe.
+  function jaVoice() {
+    const vs = speechSynthesis.getVoices().filter(v => v.lang && v.lang.replace('_', '-').startsWith('ja'));
+    const rank = v => /Natural|Online|Neural/i.test(v.name) ? 0 : /Google/i.test(v.name) ? 1 : 2;
+    return vs.sort((a, b) => rank(a) - rank(b))[0];
+  }
   function speak(text) {
     if (!('speechSynthesis' in window)) return toast('Ta przeglądarka nie umie czytać na głos');
     const u = new SpeechSynthesisUtterance(cleanJp(text)); u.lang = 'ja-JP'; u.rate = 0.9;
-    const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.startsWith('ja'));
+    const v = jaVoice();
     if (v) u.voice = v; else if (speechSynthesis.getVoices().length) toast('Brak japońskiego głosu w systemie');
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }
@@ -221,19 +243,186 @@
     doc.addEventListener('keydown', keyH);
   }
 
+
+  // ---------- Motyw: auto / jasny / ciemny ----------
+  const darkMq = matchMedia('(prefers-color-scheme: dark)');
+  const themeNow = () => { const t = state.settings.theme || 'auto'; return t === 'auto' ? (darkMq.matches ? 'dark' : 'light') : t; };
+  function applyTheme() {
+    const t = themeNow();
+    document.documentElement.dataset.theme = t;
+    if (mini.pip) mini.pip.document.documentElement.dataset.theme = t;
+    const b = document.getElementById('themeBtn'); if (b) { b.innerHTML = `<span class="i">${t === 'dark' ? '☀' : '☾'}</span><span class="hl">${t === 'dark' ? 'Jasny' : 'Ciemny'}</span>`; b.title = t === 'dark' ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'; }
+  }
+  darkMq.addEventListener?.('change', applyTheme);
+
+  // ---------- Tło z japońskimi akcentami (dopasowuje się do szerokości ekranu) ----------
+  const PETAL = c => `<svg viewBox="0 0 20 20"><path d="M10 1 C15 5 16 12 10 19 C4 12 5 5 10 1 Z" fill="${c}"/><path d="M10 1 L10 5" stroke="#fff" stroke-width="1.2" opacity=".6"/></svg>`;
+  const BGDECO = `<div class="bgdeco" aria-hidden="true">
+    <div class="bd-sun"></div>
+    <svg class="bd-sakura" viewBox="0 0 300 200"><path d="M-10 18 Q80 30 150 70 T300 120 M95 40 Q120 75 112 112 M190 88 Q205 52 245 40 M40 24 Q50 60 30 90" stroke="#6b4f3f" stroke-width="5" fill="none" stroke-linecap="round" opacity=".55"/>
+      ${[[95, 40], [150, 70], [112, 112], [205, 92], [245, 40], [280, 116], [50, 22], [180, 80], [30, 90], [130, 58]].map(([x, y], i) => `<g transform="translate(${x} ${y}) rotate(${i * 31}) scale(${1 + (i % 3) * .2})">${[0, 72, 144, 216, 288].map(r => `<ellipse cx="0" cy="-6" rx="4.8" ry="7.4" fill="#f4b6c2" transform="rotate(${r})"/>`).join('')}<circle r="2.4" fill="#e0748a"/></g>`).join('')}</svg>
+    <svg class="bd-fuji" viewBox="0 0 600 260" preserveAspectRatio="xMaxYMax meet"><path d="M40 260 L250 80 Q290 48 330 80 L560 260 Z" fill="#8b96a3"/><path d="M226 100 L250 80 Q290 48 330 80 L354 100 L334 94 L316 112 L298 94 L280 112 L264 96 L246 110 Z" fill="#fff" opacity=".9"/>
+      <g fill="#4a4540" opacity=".7"><rect x="520" y="120" width="5" height="26"/><path d="M490 150 L556 150 L544 140 L502 140 Z"/><rect x="504" y="150" width="38" height="16"/><path d="M482 178 L564 178 L550 166 L496 166 Z"/><rect x="500" y="178" width="46" height="18"/><path d="M474 208 L572 208 L556 194 L490 194 Z"/><rect x="494" y="208" width="58" height="52"/></g></svg>
+    <svg class="bd-torii" viewBox="0 0 120 130"><g fill="#c8402f"><path d="M2 14 Q60 0 118 14 L120 24 Q60 11 0 24 Z"/><rect x="14" y="32" width="92" height="9" rx="2"/><rect x="22" y="20" width="11" height="110"/><rect x="87" y="20" width="11" height="110"/><rect x="56" y="22" width="8" height="14"/></g></svg>
+    <div class="bd-wave"></div>
+    ${[[8, 30, '#f4b6c2'], [22, 62, '#f7c6d0'], [78, 18, '#f4b6c2'], [90, 48, '#f7c6d0'], [64, 80, '#f4b6c2'], [35, 12, '#f7c6d0'], [14, 86, '#f4b6c2'], [52, 40, '#f7c6d0']].map(([x, y, c], i) => `<span class="bd-petal" style="left:${x}%;top:${y}%;animation-delay:-${i * 2.3}s;--r:${i * 47}deg">${PETAL(c)}</span>`).join('')}
+  </div>`;
+
+  // ---------- Karteczki (samoprzylepne) i własne notatki ----------
+  const STICKY_COLORS = [['y', 'Żółta'], ['p', 'Różowa'], ['g', 'Zielona'], ['b', 'Niebieska'], ['o', 'Pomarańczowa']];
+  const fmtDate = t => new Date(t).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
+  const nl2br = s => esc(s).replace(/\n/g, '<br>');
+  function addSticky(text = '', color = 'y') { const n = { id: 's' + Date.now().toString(36), text, color, at: Date.now() }; state.stickies.unshift(n); save(); return n; }
+  let saveTimer;
+  const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); };
+  function stickyHtml(n, editable = true) {
+    return `<div class="sticky c-${n.color}" data-sid="${n.id}" style="--rot:${(parseInt(n.id.slice(-2), 36) % 7) - 3}deg">
+      ${editable ? `<button class="sx" data-sdel="${n.id}" title="Odklej karteczkę">×</button><button class="spin ${n.pin ? 'on' : ''}" data-spin="${n.id}" title="${n.pin ? 'Odepnij z ekranu' : 'Przypnij na ekranie (potem przeciągnij za taśmę)'}">📌</button>
+      <textarea class="stext" data-stext="${n.id}" placeholder="Napisz coś…" maxlength="600">${esc(n.text)}</textarea>
+      <div class="scol">${STICKY_COLORS.map(([c, l]) => `<button class="c-${c} ${c === n.color ? 'on' : ''}" data-scol="${c}" title="${l}"></button>`).join('')}</div>`
+      : `<button class="spin small ${n.pin ? 'on' : ''}" data-hpin="${n.id}" title="${n.pin ? 'Odepnij z ekranu' : 'Przypnij na ekranie'}">📌</button><div class="stext ro">${nl2br(n.text) || '<span class="muted">pusta</span>'}</div>`}
+      <div class="sdate">${fmtDate(n.at)}</div></div>`;
+  }
+  function bindStickies(root, redraw) {
+    root.querySelectorAll('[data-stext]').forEach(t => t.oninput = () => { const n = state.stickies.find(x => x.id === t.dataset.stext); if (n) { n.text = t.value; saveSoon(); const o = document.querySelector(`[data-ptext="${n.id}"]`); if (o) o.value = t.value; } });
+    root.querySelectorAll('[data-scol]').forEach(b => b.onclick = () => { const id = b.closest('[data-sid]').dataset.sid, n = state.stickies.find(x => x.id === id); n.color = b.dataset.scol; save(); redraw(); });
+    root.querySelectorAll('[data-spin]').forEach(b => b.onclick = () => { togglePin(b.dataset.spin); redraw(); });
+    root.querySelectorAll('[data-sdel]').forEach(b => b.onclick = () => {
+      const n = state.stickies.find(x => x.id === b.dataset.sdel);
+      if (n.text.trim() && !confirm('Odkleić tę karteczkę? Zniknie na zawsze.')) return;
+      state.stickies = state.stickies.filter(x => x !== n); save(); redraw(); renderPins();
+    });
+  }
+  // Karteczki przypięte na ekranie: pływają nad aplikacją na każdej zakładce, przeciąga się je za taśmę.
+  // Pozycja jest zapisana jako ułamek szerokości i wysokości okna, więc pasuje do każdego monitora.
+  function togglePin(id) {
+    const n = state.stickies.find(x => x.id === id); if (!n) return;
+    if (n.pin) n.pin = null;
+    else { const k = state.stickies.filter(x => x.pin).length; n.pin = { x: Math.max(0, 1 - (k % 5) * .17), y: .08 + Math.floor(k / 5) % 4 * .25 }; toast('Przypięto — przeciągnij karteczkę za taśmę, gdzie chcesz'); }
+    save(); renderPins();
+  }
+  function renderPins() {
+    if (MINI_MODE) return;
+    let layer = document.getElementById('pins');
+    if (!layer) { layer = document.createElement('div'); layer.id = 'pins'; document.body.appendChild(layer); }
+    const pinned = (state.stickies || []).filter(n => n.pin);
+    layer.innerHTML = pinned.map(n => `<div class="sticky pinned c-${n.color} ${n.pin.min ? 'min' : ''}" data-pid="${n.id}" style="--x:${n.pin.x};--y:${n.pin.y}">
+      <div class="stape" title="Przeciągnij, żeby przesunąć"></div>
+      <div class="pbar"><button data-pmin="${n.id}" title="${n.pin.min ? 'Rozwiń' : 'Zwiń'}">${n.pin.min ? '▢' : '–'}</button><button data-punpin="${n.id}" title="Odepnij z ekranu (karteczka zostaje w Notatkach)">×</button></div>
+      ${n.pin.min ? `<div class="pmin">${esc(n.text.split('\n')[0].slice(0, 40)) || '…'}</div>` : `<textarea class="stext" data-ptext="${n.id}" placeholder="Napisz coś…" maxlength="600">${esc(n.text)}</textarea>
+      <div class="scol">${STICKY_COLORS.map(([c, l]) => `<button class="c-${c} ${c === n.color ? 'on' : ''}" data-pcol="${c}" title="${l}"></button>`).join('')}</div>`}</div>`).join('');
+    const find = id => state.stickies.find(x => x.id === id);
+    layer.querySelectorAll('[data-ptext]').forEach(t => t.oninput = () => { find(t.dataset.ptext).text = t.value; saveSoon(); const o = document.querySelector(`[data-stext="${t.dataset.ptext}"]`); if (o) o.value = t.value; });
+    layer.querySelectorAll('[data-pcol]').forEach(b => b.onclick = () => { find(b.closest('[data-pid]').dataset.pid).color = b.dataset.pcol; save(); renderPins(); });
+    layer.querySelectorAll('[data-pmin]').forEach(b => b.onclick = () => { const n = find(b.dataset.pmin); n.pin.min = !n.pin.min; save(); renderPins(); });
+    layer.querySelectorAll('[data-punpin]').forEach(b => b.onclick = () => { find(b.dataset.punpin).pin = null; save(); renderPins(); if (['home', 'notatki'].includes(route())) render(); });
+    layer.querySelectorAll('.stape, .pmin').forEach(h => h.onpointerdown = e => {
+      const el = h.closest('[data-pid]'), n = find(el.dataset.pid), r = el.getBoundingClientRect();
+      const dx = e.clientX - r.left, dy = e.clientY - r.top;
+      el.classList.add('drag'); el.parentNode.appendChild(el); h.setPointerCapture(e.pointerId);
+      let moved = false;
+      h.onpointermove = ev => {
+        moved = true;
+        const W = innerWidth - el.offsetWidth, H = innerHeight - el.offsetHeight;
+        n.pin.x = Math.min(1, Math.max(0, (ev.clientX - dx) / Math.max(1, W)));
+        n.pin.y = Math.min(1, Math.max(0, (ev.clientY - dy) / Math.max(1, H)));
+        el.style.setProperty('--x', n.pin.x); el.style.setProperty('--y', n.pin.y);
+      };
+      h.onpointerup = () => { h.onpointermove = h.onpointerup = null; el.classList.remove('drag'); if (moved) save(); else if (h.classList.contains('pmin')) { n.pin.min = false; save(); renderPins(); } };
+      e.preventDefault();
+    });
+  }
+  let noteEdit = null;
+  function notatki() {
+    state.stickies ||= []; state.notes ||= [];
+    const S = state.settings, nf = S.noteFilter ?? 'all';
+    view.innerHTML = `<div class="stack">
+      <div class="card stack"><div class="row"><div><h2 style="margin:0"><span class="jp hkanji">付箋</span> Karteczki</h2><div class="muted small">Krótkie przypomnienia, zapisują się same. 📌 przypina karteczkę na ekranie — potem przeciągnij ją za taśmę, gdzie chcesz; zostaje na każdej zakładce.</div></div><span class="sp"></span><button class="btn pri" id="sadd">+ Nowa karteczka</button></div>
+        <div class="stickies" id="stk"></div></div>
+      <div class="card stack"><div class="row"><div><h2 style="margin:0"><span class="jp hkanji">帳</span> Moje notatki</h2><div class="muted small">Dłuższe notatki, np. z lekcji. Notatki przypisane do lekcji widać też w Gramatyce.</div></div><span class="sp"></span><button class="btn pri" id="nadd">+ Nowa notatka</button></div>
+        <div class="row"><select class="txt" id="nf" style="width:auto"><option value="all">Wszystkie notatki</option><option value="none" ${nf === 'none' ? 'selected' : ''}>Bez lekcji</option>${LESSONS().filter(l => l !== 99).map(l => `<option value="${l}" ${String(l) === String(nf) ? 'selected' : ''}>Lekcja ${l}</option>`).join('')}</select>
+          <input class="txt sp" id="nq" placeholder="Szukaj w notatkach…" style="min-width:150px"></div>
+        <div id="ned"></div><div class="notes" id="nl"></div></div></div>`;
+    const drawSt = () => {
+      $('#stk').innerHTML = state.stickies.map(n => stickyHtml(n)).join('') || '<div class="muted small empty-st">Nie masz jeszcze karteczek. Kliknij „+ Nowa karteczka”.</div>';
+      bindStickies($('#stk'), drawSt);
+    };
+    const drawList = () => {
+      const f = $('#nf').value, q = $('#nq').value.trim().toLowerCase();
+      const list = state.notes.filter(n => (f === 'all' || (f === 'none' ? !n.l : String(n.l) === f)) && (!q || (n.title + ' ' + n.text).toLowerCase().includes(q)))
+        .sort((a, b) => b.up - a.up);
+      $('#nl').innerHTML = list.map(n => `<button class="note" data-nid="${n.id}"><div class="row"><b>${esc(n.title) || '<span class="muted">Bez tytułu</span>'}</b><span class="sp"></span>${n.l ? `<span class="nbadge">L${n.l}</span>` : ''}</div>
+        <div class="nprev">${esc(n.text.slice(0, 180))}${n.text.length > 180 ? '…' : ''}</div><div class="muted small">${fmtDate(n.up)}</div></button>`).join('')
+        || `<div class="muted small">${state.notes.length ? 'Nic nie pasuje do filtra.' : 'Nie masz jeszcze notatek. Kliknij „+ Nowa notatka”.'}</div>`;
+      $('#nl').querySelectorAll('[data-nid]').forEach(b => b.onclick = () => { noteEdit = b.dataset.nid; drawEd(); $('#ned').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    };
+    const drawEd = () => {
+      const n = noteEdit && state.notes.find(x => x.id === noteEdit);
+      if (!n) { $('#ned').innerHTML = ''; return; }
+      $('#ned').innerHTML = `<div class="neditor">
+        <div class="row"><input class="txt sp" id="ntitle" placeholder="Tytuł, np. „Liczniki — 枚, 台, 人”" value="${esc(n.title)}">
+          <select class="txt" id="nles" style="width:auto"><option value="">Bez lekcji</option>${LESSONS().filter(l => l !== 99).map(l => `<option value="${l}" ${l === n.l ? 'selected' : ''}>Lekcja ${l}</option>`).join('')}</select></div>
+        <textarea class="txt ntext" id="ntext" placeholder="Treść notatki… (możesz pisać po japońsku)">${esc(n.text)}</textarea>
+        <div class="row"><span class="muted small">Zapisuje się samo</span><span class="sp"></span><button class="btn ghost" id="ndel">Usuń</button><button class="btn pri" id="nok">Gotowe</button></div></div>`;
+      const upd = () => { n.title = $('#ntitle').value; n.text = $('#ntext').value; n.l = +$('#nles').value || null; n.up = Date.now(); saveSoon(); };
+      $('#ntitle').oninput = upd; $('#ntext').oninput = upd; $('#nles').onchange = () => { upd(); drawList(); };
+      $('#nok').onclick = () => { clearTimeout(saveTimer); if (!n.title.trim() && !n.text.trim()) state.notes = state.notes.filter(x => x !== n); save(); noteEdit = null; drawEd(); drawList(); };
+      $('#ndel').onclick = () => { if ((n.title || n.text).trim() && !confirm('Usunąć tę notatkę?')) return; state.notes = state.notes.filter(x => x !== n); save(); noteEdit = null; drawEd(); drawList(); };
+      $('#ntext').focus();
+    };
+    $('#sadd').onclick = () => { addSticky(); drawSt(); $('#stk textarea')?.focus(); };
+    $('#nadd').onclick = () => newNote(nf !== 'all' && nf !== 'none' ? +nf : null, drawEd, drawList);
+    $('#nf').onchange = () => { S.noteFilter = $('#nf').value; save(); drawList(); };
+    $('#nq').oninput = drawList;
+    drawSt(); drawList(); drawEd();
+    if (noteEdit) $('#ned').scrollIntoView({ block: 'center' });
+  }
+  function newNote(l, drawEd, drawList) {
+    const n = { id: 'n' + Date.now().toString(36), title: '', text: '', l: l || null, at: Date.now(), up: Date.now() };
+    state.notes.push(n); save(); noteEdit = n.id;
+    if (drawEd) { drawEd(); drawList(); } else location.hash = '#notatki';
+  }
+  // Notatki do lekcji pod gramatyką.
+  function lessonNotesHtml(l) {
+    const list = (state.notes || []).filter(n => n.l === l).sort((a, b) => b.up - a.up);
+    return `<div class="card stack lnotes"><div class="row"><h3 style="margin:0"><span class="jp hkanji">帳</span> Moje notatki do lekcji ${l}</h3><span class="sp"></span><button class="btn" id="lnadd">+ Dodaj notatkę</button></div>
+      ${list.map(n => `<div class="lnote"><div class="row"><b>${esc(n.title) || 'Bez tytułu'}</b><span class="sp"></span><button class="btn ghost small" data-lned="${n.id}">Edytuj</button></div><div class="ltext">${nl2br(n.text)}</div></div>`).join('')
+      || '<div class="muted small">Brak notatek do tej lekcji. Zapisz tu, co chcesz zapamiętać z zajęć.</div>'}</div>`;
+  }
+  function bindLessonNotes(root, l) {
+    $('#lnadd', root).onclick = () => newNote(l);
+    root.querySelectorAll('[data-lned]').forEach(b => b.onclick = () => { noteEdit = b.dataset.lned; location.hash = '#notatki'; });
+  }
+  // Szybka karteczka z każdego miejsca (pływający przycisk).
+  function quickSticky() {
+    document.querySelector('.qsticky')?.remove();
+    let color = 'y';
+    const m = document.createElement('div'); m.className = 'qsticky';
+    m.innerHTML = `<div class="sticky c-y big"><textarea class="stext" id="qst" placeholder="Szybka karteczka… (Ctrl+Enter = przyklej)" maxlength="600"></textarea>
+      <div class="scol">${STICKY_COLORS.map(([c, l]) => `<button class="c-${c} ${c === color ? 'on' : ''}" data-qc="${c}" title="${l}"></button>`).join('')}</div></div>
+      <div class="row"><button class="btn ghost" id="qx">Anuluj</button><span class="sp"></span><button class="btn" id="qpin" title="Przyklej i przypnij na ekranie">📌 Na ekran</button><button class="btn pri" id="qok">Przyklej</button></div>`;
+    document.body.appendChild(m);
+    const st = m.querySelector('.sticky'), ta = m.querySelector('#qst');
+    m.querySelectorAll('[data-qc]').forEach(b => b.onclick = () => { color = b.dataset.qc; st.className = `sticky c-${color} big`; m.querySelectorAll('[data-qc]').forEach(x => x.classList.toggle('on', x === b)); ta.focus(); });
+    const close = () => m.remove();
+    const ok = pin => { if (ta.value.trim()) { const n = addSticky(ta.value.trim(), color); if (pin) togglePin(n.id); else toast('Przyklejono karteczkę 📝'); if (['home', 'notatki'].includes(route())) render(); } close(); };
+    m.querySelector('#qx').onclick = close; m.querySelector('#qok').onclick = () => ok(false); m.querySelector('#qpin').onclick = () => ok(true);
+    ta.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) ok(false); if (e.key === 'Escape') close(); };
+    ta.focus();
+  }
+
   // ---------- widoki ----------
-  const ROUTES = [
-    ['home', '家', 'Start'], ['fiszki', '札', 'Fiszki'], ['quiz', '試', 'Quiz'], ['mini', '窓', 'Mini okno'],
-    ['slowka', '語', 'Słówka'], ['gramatyka', '文', 'Gramatyka'], ['staty', '績', 'Postępy'], ['ustawienia', '設', 'Ustawienia']
-  ];
+  const ROUTES = [['home', '家', 'Start'], ['fiszki', '札', 'Fiszki'], ['testy', '験', 'Testy'], ['gramatyka', '文', 'Gramatyka'], ['slowka', '語', 'Słówka'], ['notatki', '帳', 'Notatki']];
+  const HICONS = [['mini', '窓', 'Randomki'], ['staty', '績', 'Postępy'], ['ustawienia', '⚙', 'Ustawienia']];
+  const NAV_OF = { quiz: 'testy' };
   const route = () => (location.hash.slice(1) || 'home').split('?')[0];
   let view;
   function render() {
     if (MINI_MODE) return;
     const r = route();
-    document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.r === r));
+    document.querySelectorAll('nav.tabs a, nav.hicons a').forEach(a => a.classList.toggle('on', a.dataset.r === (NAV_OF[r] || r)));
     view = $('#view');
-    ({ home, fiszki, quiz, mini: miniTab, slowka, gramatyka, staty, ustawienia }[r] || home)();
+    ({ home, fiszki, quiz, testy, notatki, mini: miniTab, slowka, gramatyka, staty, ustawienia }[r] || home)();
     window.scrollTo(0, 0);
   }
   function streak() {
@@ -243,26 +432,62 @@
     return n;
   }
 
+  // Ozdobna scena do ekranu Start: słońce, Fuji, torii, pagoda i gałązka sakury.
+  const SCENE = `<svg class="scene" viewBox="0 0 520 200" aria-hidden="true" preserveAspectRatio="xMaxYMax meet">
+    <circle cx="380" cy="62" r="40" fill="#c8402f" opacity=".16"/>
+    <path d="M190 200 L300 92 Q318 76 336 92 L452 200 Z" fill="#8b96a3" opacity=".22"/>
+    <path d="M286 106 L300 92 Q318 76 336 92 L350 106 L338 100 L326 112 L316 100 L304 112 L296 102 Z" fill="#fff" opacity=".85"/>
+    <g fill="#c8402f" opacity=".55">
+      <path d="M88 96 Q132 86 176 96 L178 104 Q132 95 86 104 Z"/><rect x="98" y="110" width="68" height="7" rx="2"/>
+      <rect x="104" y="100" width="9" height="100"/><rect x="151" y="100" width="9" height="100"/><rect x="128" y="104" width="7" height="12"/>
+    </g>
+    <g fill="#4a4540" opacity=".28">
+      <rect x="474" y="70" width="4" height="22"/><path d="M450 96 L502 96 L492 88 L460 88 Z"/><rect x="462" y="96" width="30" height="14"/>
+      <path d="M444 118 L510 118 L498 108 L456 108 Z"/><rect x="458" y="118" width="38" height="16"/><path d="M438 142 L516 142 L502 132 L452 132 Z"/><rect x="454" y="142" width="46" height="58"/>
+    </g>
+    <path d="M0 196 Q130 186 260 194 T520 192" stroke="#8b8378" stroke-width="3" fill="none" opacity=".35" stroke-linecap="round"/>
+  </svg>`;
+  const SAKURA = `<svg class="sakura" viewBox="0 0 220 120" aria-hidden="true">
+    <path d="M0 10 Q60 20 110 48 T210 70 M70 30 Q90 52 84 78 M140 58 Q150 34 178 26" stroke="#6b4f3f" stroke-width="4" fill="none" stroke-linecap="round" opacity=".5"/>
+    ${[[60, 26], [104, 46], [84, 78], [150, 62], [178, 26], [200, 70], [36, 16], [128, 54]].map(([x, y], i) => `<g transform="translate(${x} ${y}) rotate(${i * 23})" opacity=".8">${[0, 72, 144, 216, 288].map(r => `<ellipse cx="0" cy="-6" rx="4.6" ry="7" fill="#f4b6c2" transform="rotate(${r})"/>`).join('')}<circle r="2.4" fill="#e0748a"/></g>`).join('')}
+  </svg>`;
   function home() {
     const c = counts(), ds = dayStat();
     const acc = ds.rev ? Math.round(100 * ds.ok / ds.rev) : null;
-    view.innerHTML = `<div class="stack">
-      <div class="card"><div class="row"><div><h2 style="margin:0">こんにちは!</h2>
-        <div class="muted">${c.due + c.newToday ? `Na dziś: <b>${c.due}</b> do powtórki i <b>${c.newToday}</b> nowych` : 'Na dziś wszystko zrobione 🎉'}</div></div>
-        <div class="sp"></div><a class="btn pri big" href="#fiszki">${c.due + c.newToday ? 'Zacznij naukę' : 'Ucz się dalej'}</a></div></div>
-      <div class="grid g4">
-        <div class="card stat accent"><div class="n">${streak()} 🔥</div><div class="l">dni z rzędu</div></div>
-        <div class="card stat"><div class="n">${ds.rev}</div><div class="l">odpowiedzi dziś${acc !== null ? ` · ${acc}% dobrze` : ''}</div></div>
-        <div class="card stat"><div class="n">${c.due}</div><div class="l">czeka na powtórkę</div></div>
-        <div class="card stat"><div class="n">${c.all - c.fresh}<span class="muted small"> / ${c.all}</span></div><div class="l">kart poznanych</div></div>
+    const hour = new Date().getHours(), hi = hour < 10 ? 'おはよう!' : hour < 18 ? 'こんにちは!' : 'こんばんは!';
+    const pool = items(state.settings.lessons, 'jp-pl'), wod = pool.length ? pool[Math.floor(Date.now() / DAY) % pool.length].w : null;
+    const nHard = hardItems().length;
+    const tile = (href, k, t, d) => `<a class="card htile" href="${href}"><span class="hk">${k}</span><span><b>${t}</b><small>${d}</small></span></a>`;
+    view.innerHTML = `<div class="stack home">
+      <div class="card hero">${SCENE}${SAKURA}
+        <div class="hero-in"><div class="hi jp">${hi}</div>
+          <div class="hsub">${c.due + c.newToday ? `Na dziś: <b>${c.due}</b> do powtórki i <b>${c.newToday}</b> nowych` : 'Na dziś wszystko zrobione 🎉'}</div>
+          <a class="btn pri big" href="#fiszki">${c.due + c.newToday ? 'Zacznij naukę' : 'Ucz się dalej'}</a></div></div>
+      <div class="hstats">
+        <div class="hstat accent"><div class="n">${streak()}<span>🔥</span></div><div class="l"><span class="jp">連続</span> dni z rzędu</div></div>
+        <div class="hstat"><div class="n">${ds.rev}</div><div class="l"><span class="jp">今日</span> odpowiedzi${acc !== null ? ` · ${acc}% dobrze` : ''}</div></div>
+        <div class="hstat"><div class="n">${c.due}</div><div class="l"><span class="jp">復習</span> do powtórki</div></div>
+        <div class="hstat"><div class="n">${c.all - c.fresh}<small> / ${c.all}</small></div><div class="l"><span class="jp">習得</span> kart poznanych</div></div>
       </div>
-      ${(() => { const n = hardItems().length; return n ? `<div class="card row"><div><b>Trudne słówka: ${n}</b><div class="muted small">Te ostatnio sprawiały kłopot. Krótka seria pomoże je utrwalić.</div></div><span class="sp"></span><a class="btn" href="#fiszki" id="goHard">Utrwal trudne</a></div>` : ''; })()}
-      <div class="grid g2">
-        <a class="card" href="#quiz" style="text-decoration:none;color:inherit"><h3>Quiz</h3><div>Szybki test z wybranych lekcji, z wynikiem i listą błędów.</div></a>
-        <a class="card" href="#mini" style="text-decoration:none;color:inherit"><h3>Mini okno</h3><div>Małe okienko na drugi ekran: co ${state.settings.miniMinutes} min nowe słówko i powiadomienie.</div></a>
+      ${wod ? `<div class="card wod"><div class="wl"><span class="jp">今日の言葉</span> słówko dnia</div>
+        <div class="row"><div class="ww jp">${esc(wod.k || wod.h)}${wod.k ? `<small>${esc(wod.h)}</small>` : ''}</div><button class="icon-btn" id="wsay" title="Posłuchaj">🔊</button><span class="sp"></span><div class="wp">${esc(wod.p)}<div class="muted small">${esc(wod.r)} · ${lshort(wod.l)}</div></div></div>
+        ${sentenceHtml(wod, true)}</div>` : ''}
+      <div class="card stack hsticky"><div class="row"><b><span class="jp hkanji">付箋</span> Karteczki</b><span class="sp"></span><button class="btn small" id="hsadd">+ Karteczka</button><a class="btn ghost small" href="#notatki">Wszystkie notatki →</a></div>
+        ${state.stickies.length ? `<div class="stickies mini-st">${state.stickies.slice(0, 6).map(n => stickyHtml(n, false)).join('')}</div>` : '<div class="muted small">Przyklej sobie ważną rzecz, np. „に przy godzinach, bez に przy あした”.</div>'}</div>
+      ${nHard ? `<div class="card row hard"><span class="hk small-k">難</span><div><b>Trudne słówka: ${nHard}</b><div class="muted small">Te ostatnio sprawiały kłopot. Krótka seria pomoże je utrwalić.</div></div><span class="sp"></span><a class="btn" href="#fiszki" id="goHard">Utrwal trudne</a></div>` : ''}
+      <div class="brush"><span>学ぶ · co dalej</span></div>
+      <div class="htiles">
+        ${tile('#testy', '験', 'Testy', 'Testy z lekcji, quiz i egzaminy próbne N5')}
+        ${tile('#gramatyka', '文', 'Gramatyka', 'Notatki z lekcji i ćwiczenia z partykuł')}
+        ${tile('#mini', '窓', 'Randomki', `Losowe słówko co ${state.settings.miniMinutes} min, z powiadomieniem`)}
+        ${tile('#slowka', '語', 'Słówka', `Lista słówek i Twoje grupy${state.groups.length ? ` (${state.groups.length})` : ''}`)}
       </div>
+      ${/Edg\//.test(navigator.userAgent) ? '' : `<div class="card row small voicenote"><span style="font-size:20px">🔊</span><div><b>Ładniejszy głos w Edge.</b> Lektor japoński brzmi najnaturalniej w przeglądarce Microsoft Edge (głosy „Natural”, potrzebny internet). Otwórz tę stronę w Edge albo zainstaluj z niego aplikację.</div></div>`}
       <div class="muted small">Lekcje w nauce: ${state.settings.lessons.map(lshort).join(', ')} · kierunek: ${dirName(state.settings.dir)} · <a href="#ustawienia">zmień</a></div>
     </div>`;
+    $('#hsadd').onclick = quickSticky;
+    view.querySelectorAll('.mini-st .sticky').forEach(x => x.onclick = e => { if (e.target.closest('[data-hpin]')) { togglePin(e.target.closest('[data-hpin]').dataset.hpin); return render(); } location.hash = '#notatki'; });
+    if (wod) { $('#wsay').onclick = () => speak(wod.h); view.querySelectorAll('[data-a=say-ex]').forEach(b => b.onclick = () => speak(b.dataset.t)); }
   }
   document.addEventListener('click', e => { if (e.target.id === 'goHard') { const q = shuffle(hardItems()); if (q.length) session = { q, i: 0, done: 0, ok: 0, total: q.length, wrong: [], hard: true }; } });
   const dirName = d => ({ mix: 'oba kierunki', 'jp-pl': 'JP → PL', 'pl-jp': 'PL → JP' }[d]);
@@ -289,7 +514,13 @@
         <div class="row"><b>Kierunek:</b> ${seg('dir', state.settings.dir, [['mix', 'Oba'], ['jp-pl', 'JP → PL'], ['pl-jp', 'PL → JP']])}</div>
         <div class="muted small" id="cnt"></div>
         <div class="row"><button class="btn pri big" id="go">Start</button><button class="btn" id="more">+10 nowych</button><button class="btn" id="hard"></button></div>
+        ${state.groups.length ? `<div class="stack" style="gap:6px"><b>Ucz się grupy słówek</b><div class="row">${state.groups.map(g => `<button class="btn" data-lg="${g.id}" ${g.w.length ? '' : 'disabled'}>📁 ${esc(g.name)} (${g.w.length})</button>`).join('')}</div></div>` : ''}
       </div>`;
+      view.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => {
+        const all = groupItems([b.dataset.lg]), now = Date.now();
+        const q = shuffle(all).sort((a, c) => (+!!isDue(c, now)) - (+!!isDue(a, now)));
+        if (q.length) { session = { q, i: 0, done: 0, ok: 0, total: q.length, wrong: [], group: grp(b.dataset.lg).name }; fiszki(); }
+      });
       const upd = () => { const c = counts(); $('#cnt').innerHTML = `Do powtórki: <b>${c.due}</b> · nowe na dziś: <b>${c.newToday}</b> (limit ${state.settings.newPerDay} dziennie) · lekcje: ${state.settings.lessons.map(lshort).join(', ')}`; };
       const updHard = () => { const n = hardItems().length; const b = $('#hard'); b.textContent = `Utrwal trudne (${n})`; b.disabled = !n; b.title = 'Słówka, które ostatnio sprawiały kłopot, nawet jeśli nie czekają jeszcze na powtórkę'; };
       upd(); updHard();
@@ -321,10 +552,10 @@
       <span class="muted small">${s.i} / ${s.q.length}</span><button class="btn ghost" id="stop">Zakończ</button></div><div id="c"></div></div>`;
     $('#stop').onclick = () => { s.i = s.q.length; fiszki(); };
     cardView($('#c'), it, state.settings.answer, (g, ok) => {
-      grade(it, g, !s.hard || isDue(it)); s.done++; if (ok) s.ok++; else s.wrong.push(it.id);
+      grade(it, g, s.group ? (!st(it) || isDue(it)) : (!s.hard || isDue(it))); s.done++; if (ok) s.ok++; else s.wrong.push(it.id);
       if (g === 'again') s.q.splice(Math.min(s.q.length, s.i + 4), 0, it);
       s.i++; fiszki();
-    }, { tag: isNew ? 'nowe' : s.hard || hardScore(st(it)) >= 3 ? 'trudne' : '', autoSpeak: false });
+    }, { tag: s.group && !isNew ? '📁 ' + s.group : isNew ? 'nowe' : s.hard || hardScore(st(it)) >= 3 ? 'trudne' : '', autoSpeak: false });
   }
 
   // --- Quiz ---
@@ -335,19 +566,22 @@
       view.innerHTML = `<div class="card stack"><h2>Quiz</h2>
         <div class="muted">Losowe pytania z wybranych lekcji. Wynik nie zmienia planu powtórek, ale błędne słówka możesz dodać do powtórki.</div>
         <div><b>Lekcje</b><div class="chips" id="ls" style="margin-top:6px">${LESSONS().map(l => `<span class="chip ${sel.has(l) ? 'on' : ''}" data-l="${l}">${lshort(l)}</span>`).join('')}</div></div>
+        ${groupChips('qgs', state.settings.quizGroups || [])}
         <div class="row"><b>Pytań:</b> ${seg('n', String(state.settings.quizN || 20), [['10', '10'], ['20', '20'], ['40', '40'], ['all', 'Wszystkie']])}</div>
         <div class="row"><b>Kierunek:</b> ${seg('dir', state.settings.quizDir || 'mix', [['mix', 'Oba'], ['jp-pl', 'JP → PL'], ['pl-jp', 'PL → JP']])}</div>
         <div class="row"><b>Odpowiedzi:</b> ${seg('mode', state.settings.quizMode || 'choice', MODES)}</div>
         <div><button class="btn pri big" id="go">Rozpocznij quiz</button></div></div>`;
-      view.querySelectorAll('#ls .chip').forEach(ch => ch.onclick = () => { ch.classList.toggle('on'); });
+      view.querySelectorAll('#ls .chip, #qgs .chip').forEach(ch => ch.onclick = () => { ch.classList.toggle('on'); });
       bindSeg(view, 'n', v => { state.settings.quizN = v === 'all' ? 'all' : +v; save(); });
       bindSeg(view, 'dir', v => { state.settings.quizDir = v; save(); });
       bindSeg(view, 'mode', v => { state.settings.quizMode = v; save(); });
       $('#go').onclick = () => {
         const ls = [...view.querySelectorAll('#ls .chip.on')].map(c => +c.dataset.l);
-        if (!ls.length) return toast('Wybierz co najmniej jedną lekcję');
-        state.settings.quizLessons = ls; save();
-        let pool = shuffle(items(ls, state.settings.quizDir || 'mix'));
+        const gs = [...view.querySelectorAll('#qgs .chip.on')].map(c => c.dataset.g);
+        if (!ls.length && !gs.length) return toast('Wybierz co najmniej jedną lekcję albo grupę');
+        state.settings.quizLessons = ls; state.settings.quizGroups = gs; save();
+        let pool = shuffle(poolItems(ls, gs, state.settings.quizDir || 'mix'));
+        if (!pool.length) return toast('W wybranych grupach nie ma słówek');
         // jedno pytanie na słówko
         const seen = new Set(); pool = pool.filter(it => !seen.has(it.w.id) && seen.add(it.w.id));
         const n = state.settings.quizN || 20;
@@ -382,18 +616,18 @@
 
   // --- Mini okno ---
   const mini = { pip: null, popup: null, nextAt: 0, current: null, timer: null, answered: 0 };
+  // Mini okno: losowe słówko z lekcji wybranych dla okienka, bez powtórek z ostatnich kilkunastu.
   function pickMiniItem() {
-    const all = items(), now = Date.now();
-    const due = all.filter(it => isDue(it, now)).sort((a, b) => st(a).due - st(b).due);
-    if (due.length) return { it: due[0], kind: 'due' };
-    if (newLeft() > 0) { const f = all.find(canStart); if (f) return { it: f, kind: 'new' }; }
-    const hard = hardItems(30);
-    if (hard.length && Math.random() < 0.6) return { it: hard[Math.floor(Math.random() * hard.length)], kind: 'hard' };
-    const known = all.filter(it => st(it));
-    if (!known.length) return all.length ? { it: all[0], kind: 'new' } : null;
-    // najmniej pewne częściej
-    known.sort((a, b) => (st(a).ivl - st(b).ivl) || (Math.random() - .5));
-    return { it: known[Math.floor(Math.random() * Math.min(known.length, 30))], kind: 'extra' };
+    const S = state.settings, now = Date.now();
+    const gs = (S.miniGroups || []).filter(grp);
+    const pool = poolItems(S.miniLessons ? S.miniLessons : S.lessons, gs, S.miniDir || S.dir);
+    if (!pool.length) return null;
+    mini.recent ||= [];
+    const fresh = pool.filter(it => !mini.recent.includes(it.w.id));
+    const src = fresh.length ? fresh : pool;
+    const it = src[Math.floor(Math.random() * src.length)];
+    mini.recent.push(it.w.id); if (mini.recent.length > Math.min(15, Math.floor(pool.length / 2))) mini.recent.shift();
+    return { it, kind: !st(it) ? 'new' : isDue(it, now) ? 'due' : hardScore(st(it)) >= 3 ? 'hard' : 'extra' };
   }
   function miniRoot() {
     if (mini.pip) return mini.pip.document.getElementById('mini');
@@ -432,7 +666,7 @@
     const S = state.settings;
     if (mini.current) {
       const { it, kind } = mini.current;
-      root.innerHTML = `<div class="mini"><div class="bar"><span>${kind === 'new' ? 'nowe słówko' : kind === 'due' ? 'powtórka' : kind === 'hard' ? 'trudne — utrwalamy' : 'utrwalenie'}</span><span class="sp"></span><span>${mini.answered} dziś w okienku</span></div><div id="mc"></div></div>`;
+      root.innerHTML = `<div class="mini"><div class="bar"><span>${kind === 'new' ? 'nowe słówko' : kind === 'due' ? 'powtórka' : kind === 'hard' ? 'trudne słówko' : 'losowe słówko'}</span><span class="sp"></span><span>${mini.answered} dziś w okienku</span></div><div id="mc"></div></div>`;
       cardView(root.querySelector('#mc'), it, S.miniAnswer, (g) => {
         grade(it, g, kind === 'due' || kind === 'new'); mini.answered++;
         mini.current = null; mini.nextAt = Date.now() + S.miniMinutes * 60e3; miniRender();
@@ -461,6 +695,7 @@
         const link = pip.document.createElement('link'); link.rel = 'stylesheet'; link.href = new URL('style.css', location.href).href;
         pip.document.head.appendChild(link);
         const meta = pip.document.createElement('title'); meta.textContent = 'Słówko'; pip.document.head.appendChild(meta);
+        pip.document.documentElement.dataset.theme = themeNow();
         pip.document.body.className = 'mini-body'; pip.document.body.innerHTML = '<div id="mini"></div>';
         miniStop(); miniStart(); miniRender();
         pip.addEventListener('pagehide', () => { miniStop(); mini.pip = null; if (route() === 'mini') miniTab(); });
@@ -474,16 +709,35 @@
   function miniTab() {
     const S = state.settings, hasPip = 'documentPictureInPicture' in window;
     const perm = 'Notification' in window ? Notification.permission : 'unsupported';
-    view.innerHTML = `<div class="stack"><div class="card stack"><h2>Mini okno — słówko co kilka minut</h2>
-      <div class="muted">Otwórz małe okienko i przesuń je na drugi monitor. ${hasPip ? 'Okienko jest zawsze na wierzchu.' : ''} Co wybrany czas pojawi się w nim słówko do odpowiedzi, a Windows pokaże powiadomienie.</div>
+    view.innerHTML = `<div class="stack"><div class="card stack"><h2>窓 Randomki — losowe słówko co kilka minut</h2>
+      <div class="explain">
+        <b>Co to robi?</b> Randomki przypominają Ci słówka, kiedy robisz coś innego: pracujesz, grasz albo oglądasz film.
+        <ol>
+          <li>Wybierz lekcje albo grupy słówek, co ile minut ma się pojawiać słówko i jak chcesz odpowiadać.</li>
+          <li>Kliknij <b>„Otwórz Randomki”</b>. Pojawi się małe okienko${hasPip ? ', które jest zawsze na wierzchu' : ''}. Przesuń je np. na drugi monitor.</li>
+          <li>Co wybrany czas okienko pokaże losowe słówko, a Windows wyśle powiadomienie. Odpowiadasz i wracasz do swoich spraw.</li>
+        </ol>
+        <span class="muted small">Słówka się nie powtarzają, dopóki nie przejdzie kilkanaście innych. Odpowiedzi na słówka, które czekają na powtórkę, liczą się też do fiszek. Bez otwierania okienka możesz użyć przycisku „Uruchom w tej karcie”.</span>
+      </div>
       <div class="row"><b>Co ile:</b> <select class="txt" id="min" style="width:auto">${[1, 2, 3, 5, 10, 15, 20, 30, 45, 60].map(m => `<option value="${m}" ${m === S.miniMinutes ? 'selected' : ''}>${m} min</option>`).join('')}</select></div>
       <div class="row"><b>Jak odpowiadam:</b> ${seg('mode', S.miniAnswer, MODES)}</div>
-      <div class="row"><button class="btn pri big" id="open">${mini.pip ? 'Okienko jest otwarte' : 'Otwórz mini okno'}</button>
+      <div class="row"><b>Kierunek:</b> ${seg('mdir', S.miniDir || S.dir, [['mix', 'Oba'], ['jp-pl', 'JP → PL'], ['pl-jp', 'PL → JP']])}</div>
+      <div><b>Losuj słówka z lekcji:</b><div class="chips" id="mls" style="margin-top:6px">${LESSONS().map(l => `<span class="chip ${(S.miniLessons || S.lessons).includes(l) ? 'on' : ''}" data-l="${l}">${lshort(l)}</span>`).join('')}</div></div>
+      ${groupChips('mgs', S.miniGroups || [])}
+      <div class="row"><button class="btn pri big" id="open">${mini.pip ? 'Okienko jest otwarte' : 'Otwórz Randomki'}</button>
         <button class="btn" id="here">${mini.timer && !mini.pip ? 'Zatrzymaj w tej karcie' : 'Uruchom w tej karcie'}</button></div>
       <div class="muted small">Powiadomienia: ${{ granted: 'włączone ✓', denied: 'zablokowane — włącz je w ustawieniach przeglądarki dla tej strony', default: 'jeszcze nie pozwolono (zapyta przy otwarciu)', unsupported: 'niedostępne w tej przeglądarce' }[perm]}</div>
       </div><div id="miniInline"></div></div>`;
     $('#min').onchange = e => { S.miniMinutes = +e.target.value; save(); };
     bindSeg(view, 'mode', v => { S.miniAnswer = v; save(); if (mini.current) miniRender(); });
+    bindSeg(view, 'mdir', v => { S.miniDir = v; save(); });
+    view.querySelectorAll('#mls .chip, #mgs .chip').forEach(c => c.onclick = () => {
+      c.classList.toggle('on');
+      const ls = [...view.querySelectorAll('#mls .chip.on')].map(x => +x.dataset.l);
+      const gs = [...view.querySelectorAll('#mgs .chip.on')].map(x => x.dataset.g);
+      if (!ls.length && !gs.length) { c.classList.add('on'); return toast('Zostaw co najmniej jedną lekcję albo grupę'); }
+      S.miniLessons = ls; S.miniGroups = gs; mini.recent = []; save();
+    });
     $('#open').onclick = () => { if (!mini.pip) openPip(); };
     $('#here').onclick = async () => {
       if (mini.timer && !mini.pip) { miniStop(); return miniTab(); }
@@ -522,11 +776,46 @@
   let gramS = null;
   function gramatyka() {
     const S = state.settings, tab = S.gramTab || 'notes';
-    view.innerHTML = `<div class="stack"><div class="row">${seg('gt', tab, [['notes', 'Notatki z lekcji'], ['part', 'Ćwiczenia z partykuł']])}<span class="sp"></span>
-      <label class="row small muted" style="gap:6px"><input type="checkbox" id="fu" ${S.furigana !== false ? 'checked' : ''}> furigana</label></div><div id="gv" class="${S.furigana === false ? 'nofuri' : ''}"></div></div>`;
-    bindSeg(view, 'gt', v => { S.gramTab = v; save(); gramS = null; gramatyka(); });
+    view.innerHTML = `<div class="stack"><div class="gtiles">
+        <button class="gtile ${tab === 'notes' ? 'on' : ''}" data-gt="notes"><span class="gi">文</span><span><b>Notatki z lekcji</b><small>Gramatyka z Twoich plików, z przykładami do odsłuchu</small></span></button>
+        <button class="gtile ${tab === 'part' ? 'on' : ''}" data-gt="part"><span class="gi">は</span><span><b>Ćwiczenia z partykuł</b><small>Wstaw brakującą partykułę: は, が, を, に, で…</small></span></button>
+        <button class="gtile ${tab === 'gex' ? 'on' : ''}" data-gt="gex"><span class="gi">練</span><span><b>Ćwiczenia z gramatyki</b><small>Formy czasowników, przeczenia, pytania, liczniki…</small></span></button>
+      </div>
+      <div class="row"><span class="sp"></span><label class="row small muted" style="gap:6px"><input type="checkbox" id="fu" ${S.furigana !== false ? 'checked' : ''}> furigana</label></div>
+      <div id="gv" class="${S.furigana === false ? 'nofuri' : ''}"></div></div>`;
+    view.querySelectorAll('[data-gt]').forEach(b => b.onclick = () => { S.gramTab = b.dataset.gt; save(); gramS = null; gramatyka(); });
     $('#fu').onchange = e => { S.furigana = e.target.checked; save(); $('#gv').classList.toggle('nofuri', !S.furigana); };
-    (tab === 'notes' ? gramNotes : partEx)($('#gv'));
+    if (tab === 'gex' && testS?.practice) return testRun();
+    ({ notes: gramNotes, part: partEx, gex: gramEx }[tab] || gramNotes)($('#gv'));
+  }
+  // Notatki z gramatyki podzielone na sekcje: numerowany nagłówek, opis, znaczenie, przykłady.
+  function gramSections(items) {
+    const secs = []; let cur = null;
+    const plain = h => h.replace(/<rt>.*?<\/rt>/g, '').replace(/<[^>]+>/g, '');
+    const say = h => esc(plainJp(h).replace(/^[＊*･…\s]+|^[A-ZＡ-Ｚ]\s*[:：]\s*/g, ''));
+    for (const [t, h] of items) {
+      if (/^GRAMATYKA/.test(h)) continue;
+      if (t === 'h' && plain(h).length <= 70) { cur = { title: h, body: [] }; secs.push(cur); continue; }
+      if (!cur) { cur = { title: '', body: [] }; secs.push(cur); }
+      cur.body.push([t, h]);
+    }
+    return secs.map(sc => {
+      const m = sc.title.match(/^\s*(\d+)\.\s*(.*)$/s);
+      const head = sc.title ? `<div class="gsh">${m ? `<span class="gnum">${m[1]}</span>` : '<span class="gnum gdot">◆</span>'}<h4 class="jp-mix">${m ? m[2] : sc.title}</h4></div>` : '';
+      let body = '', exs = [];
+      const flush = () => { if (exs.length) { body += `<div class="gexs">${exs.join('')}</div>`; exs = []; } };
+      for (const [t, h] of sc.body) {
+        if (t === 'ex') { exs.push(`<div class="gex jp"><span>${h.replace(/^\s*[＊*]\s*/, "")}</span><button class="icon-btn" data-say="${say(h)}" title="Posłuchaj">🔊</button></div>`); continue; }
+        flush();
+        if (t === 'tbl') body += `<div class="gtbl">${h}</div>`;
+        else if (t === 'tip') body += `<div class="gtip">${h}</div>`;
+        else if (t === 'h') body += `<p class="glead">${h}</p>`;
+        else if (/^\s*[-–]\s*\S/.test(plain(h)) && plain(h).length < 60) body += `<div class="gmean">${h.replace(/^\s*[-–]\s*/, '')}</div>`;
+        else body += `<p>${h}</p>`;
+      }
+      flush();
+      return `<section class="gsec">${head}${body}</section>`;
+    }).join('');
   }
   function gramNotes(root) {
     const ls = Object.keys(window.GRAMMAR || {}).map(Number).sort((a, b) => a - b);
@@ -538,15 +827,47 @@
         <select class="txt" id="gl" style="width:auto">${ls.map(x => `<option value="${x}" ${x === l ? 'selected' : ''}>Lekcja ${x}</option>`).join('')}</select>
         <button class="btn" id="gn" ${l === ls[ls.length - 1] ? 'disabled' : ''}>›</button><span class="sp"></span>
         <button class="btn" id="gpart">Ćwicz partykuły z tej lekcji</button></div>
-      <div class="gram">${items.filter(([t, h]) => !/^GRAMATYKA/.test(h)).map(([t, h]) => t === 'h' ? `<h4>${h}</h4>` : t === 'ex'
-        ? `<div class="gex jp"><span>${h}</span><button class="icon-btn" data-say="${esc(plainJp(h).replace(/^[＊*･…\s]+|^[A-ZＡ-Ｚ]\s*[:：]\s*/g, ''))}" title="Posłuchaj">🔊</button></div>` : `<p>${h}</p>`).join('')}</div>
-      <div class="muted small">Notatki z Twojego pliku GRAMATYKA do lekcji ${l}.</div></div>`;
+      <details class="legend" ${S.legendSeen ? '' : 'open'}><summary>❓ Co znaczą N, V, A, V1, N2…? <span class="muted small">(ściągawka z oznaczeniami)</span></summary>
+        <div class="legend-in">
+          <p>To skróty, którymi zapisuje się <b>wzory zdań</b>. Zamiast litery wstawiasz prawdziwe słowo.</p>
+          <table class="lg"><tbody>
+            <tr><td><b>N</b></td><td>rzeczownik (coś, ktoś, miejsce)</td><td class="jp">本, 学校, 田中さん</td></tr>
+            <tr><td><b>V</b></td><td>czasownik (czynność)</td><td class="jp">行きます, 食べます</td></tr>
+            <tr><td><b>A</b></td><td>przymiotnik (い-A: 高い, な-A: 静か)</td><td class="jp">高い, 静か</td></tr>
+            <tr><td><b>S</b></td><td>całe zdanie</td><td class="jp">雨が降ります</td></tr>
+          </tbody></table>
+          <p><b>Cyfra</b> to tylko „pierwszy” i „drugi”, gdy we wzorze są dwa słowa tego samego rodzaju:</p>
+          <div class="lg-ex"><b>V1てからV2</b> → zrób <b>V1</b>, a potem <b>V2</b><br><span class="jp">帰ってから、働きます</span> — „po powrocie będę pracować” (V1 = 帰る, V2 = 働く)</div>
+          <div class="lg-ex"><b>N1にN2があります</b> → w <b>N1</b> (miejsce) jest <b>N2</b> (rzecz)<br><span class="jp">部屋に机があります</span> — „w pokoju jest biurko” (N1 = 部屋, N2 = 机)</div>
+          <p><b>Dopisek przy literze</b> mówi, w jakiej formie ma być słowo:</p>
+          <ul><li><b>Vて</b> — forma て: <span class="jp">行って, 食べて</span></li><li><b>Vます</b> — forma ます: <span class="jp">行きます</span></li><li><b>Vmasu</b> (rdzeń) — czasownik bez ます: <span class="jp">行き</span> → <span class="jp">行きたい</span></li></ul>
+          <button class="btn small" id="lgok">Rozumiem, zwiń</button>
+        </div></details>
+      <div class="gram">${gramSections(items)}</div>
+      <div class="muted small">Notatki z Twojego pliku GRAMATYKA do lekcji ${l}.</div></div>
+      ${lessonNotesHtml(l)}`;
+    bindLessonNotes(root, l);
+    $('#lgok', root).onclick = () => { S.legendSeen = true; save(); $('.legend', root).open = false; };
     const go = x => { S.gramLesson = x; save(); gramNotes(root); window.scrollTo(0, 0); };
     $('#gl', root).onchange = e => go(+e.target.value);
     $('#gp', root).onclick = () => go(ls[ls.indexOf(l) - 1]);
     $('#gn', root).onclick = () => go(ls[ls.indexOf(l) + 1]);
     $('#gpart', root).onclick = () => { S.gramTab = 'part'; S.partLessons = [l]; save(); gramS = null; gramatyka(); };
     root.querySelectorAll('[data-say]').forEach(b => b.onclick = () => speak(b.dataset.say.split(/\s[-–]\s/)[0]));
+  }
+  function gramEx(root) {
+    const S = state.settings, ls = Object.keys(window.LESSON_GRAMMAR_Q || {}).map(Number).sort((a, b) => a - b);
+    const sel = new Set(S.gexLessons || S.lessons);
+    root.innerHTML = `<div class="card stack"><h2>Ćwiczenia z gramatyki</h2>
+      <div class="muted">10 losowych pytań z gramatyki wybranych lekcji, z wyjaśnieniem po każdej odpowiedzi. To te same pytania co w Teście 2, ale tutaj wynik się nie zapisuje — ćwicz do woli.</div>
+      <div><b>Lekcje</b><div class="chips" id="xls" style="margin-top:6px">${ls.map(l => `<span class="chip ${sel.has(l) ? 'on' : ''}" data-l="${l}">L${l}</span>`).join('')}</div></div>
+      <div class="row"><button class="btn pri big" id="xgo">Start (10 pytań)</button></div></div>`;
+    root.querySelectorAll('#xls .chip').forEach(c => c.onclick = () => c.classList.toggle('on'));
+    $('#xgo', root).onclick = () => {
+      const chosen = [...root.querySelectorAll('#xls .chip.on')].map(c => +c.dataset.l);
+      if (!chosen.length) return toast('Wybierz lekcję');
+      S.gexLessons = chosen; save(); startPractice(chosen);
+    };
   }
   function parseEx(s) {
     const blanks = [], parts = [];
@@ -630,6 +951,134 @@
     if (n >= 1) document.querySelectorAll('.pchoices .btn')[n - 1]?.click();
   });
 
+  // ---------- Testy: z lekcji (2 na lekcję) i egzaminy próbne w stylu JLPT N5 ----------
+  const TEST_SEC = { vocab: 'Słownictwo', gram: 'Gramatyka', part: 'Partykuły', goi: '文字・語彙 · słownictwo', bunpo: '文法 · gramatyka', dokkai: '読解 · czytanie', chokai: '聴解 · słuchanie' };
+  function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function sshuffle(a, rnd) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  const jpText = s => furi(s).replace(/__([^_]+)__/g, '<u>$1</u>');
+  const wordJp = w => w.k && w.k !== w.h ? `<span class="jp">${esc(w.k)}</span> <span class="tkana jp">${esc(w.h)}</span>` : `<span class="jp">${esc(w.h)}</span>`;
+  // Test 1: słownictwo lekcji (stały zestaw pytań, połowa JP → PL, połowa PL → JP).
+  function vocabTest(l) {
+    const rnd = seeded(l * 7919), ws = WORDS.filter(w => w.l === l);
+    const pick = sshuffle([...ws], rnd).filter((w, i, a) => a.findIndex(x => x.p === w.p || x.h === w.h) === i).slice(0, 14);
+    return pick.map((w, i) => {
+      const others = sshuffle(ws.filter(x => x.p !== w.p && x.h !== w.h), rnd).slice(0, 3);
+      return i % 2 === 0
+        ? { sec: 'vocab', head: 'Co znaczy to słówko?', q: `<span class="tbig">${wordJp(w)}</span>`, choices: [w, ...others].map(x => esc(x.p)), say: w.h }
+        : { sec: 'vocab', head: 'Jak to powiesz po japońsku?', q: `<span class="tbig">${esc(w.p)}</span>`, choices: [w, ...others].map(wordJp) };
+    });
+  }
+  const gramQ = l => (window.LESSON_GRAMMAR_Q?.[l] || []).map(([q, ch, ex]) => ({ sec: 'gram', head: `Lekcja ${l} · wybierz poprawną odpowiedź`, q: `<span class="jp">${jpText(q)}</span>`, choices: ch.map(c => `<span class="jp">${furi(c)}</span>`), expl: ex }));
+  // Ćwiczenia z gramatyki (zakładka Gramatyka): losowe pytania z wybranych lekcji, wynik się nie zapisuje.
+  function startPractice(ls) {
+    const qs = shuffle(ls.flatMap(gramQ)).slice(0, 10);
+    qs.forEach(q => { q.order = shuffle(q.choices.map((_, i) => i)); });
+    testS = { practice: true, lessons: ls, title: 'Ćwiczenia z gramatyki · ' + (ls.length > 4 ? ls.length + ' lekcji' : ls.map(l => 'L' + l).join(', ')), qs, i: 0, picks: [], pass: 80 };
+    testRun();
+  }
+  // Test 2: gramatyka lekcji + partykuły (zdania z jedną luką).
+  function grammarTest(l) {
+    const rnd = seeded(l * 104729);
+    const qs = gramQ(l);
+    const pool = Object.keys(PART_INFO);
+    const P = (window.PARTICLES || []).filter(p => p[0] === l && parseEx(p[1]).blanks.length === 1);
+    sshuffle([...P], rnd).slice(0, 5).forEach(p => {
+      const ex = parseEx(p[1]), ok = ex.blanks[0];
+      const wrong = sshuffle(pool.filter(o => !ok.includes(o)), rnd).slice(0, 3);
+      qs.push({ sec: 'part', head: 'Jaka partykuła pasuje w lukę?', q: `<span class="jp">${ex.parts.map(x => x.t !== undefined ? furi(x.t) : '<span class="blank">　</span>').join('')}</span><div class="muted small" style="margin-top:4px">${esc(p[2])}</div>`,
+        choices: [ok[0], ...wrong].map(o => `<span class="jp">${esc(o)}</span>`), expl: `${ok.join(' / ')} — ${PART_INFO[ok[0]] || ''}` });
+    });
+    return qs;
+  }
+  function jlptTest(e) {
+    const qs = [];
+    e.parts.forEach(pt => pt.qs.forEach(([q, ch, order]) => qs.push({ sec: pt.sec, head: `${pt.title}　${pt.instr}`, sub: pt.pl, q: `<span class="jp">${jpText(q)}</span>`,
+      choices: ch.map(c => `<span class="jp">${furi(c)}</span>`), expl: order ? `Całe zdanie: ${order}` : '', passage: pt.passage, listen: pt.listen })));
+    return qs;
+  }
+  function sayLines(lines) {
+    if (!('speechSynthesis' in window)) return toast('Ta przeglądarka nie umie czytać na głos');
+    speechSynthesis.cancel();
+    const v = jaVoice();
+    lines.forEach(([, s]) => { const u = new SpeechSynthesisUtterance(cleanJp(plainJp(furi(s)))); u.lang = 'ja-JP'; u.rate = 0.85; if (v) u.voice = v; speechSynthesis.speak(u); });
+  }
+  let testS = null;
+  function startTest(id) {
+    let title, qs, pass = 80;
+    if (id.startsWith('n5')) { const e = window.JLPT_N5.find(x => x.id === id); title = e.title; qs = jlptTest(e); pass = 60; }
+    else { const [, l, n] = id.match(/^l(\d+)-(\d)$/); title = `Lekcja ${l} · Test ${n}: ${n === '1' ? 'słownictwo' : 'gramatyka i partykuły'}`; qs = n === '1' ? vocabTest(+l) : grammarTest(+l); }
+    qs.forEach(q => { q.order = shuffle(q.choices.map((_, i) => i)); });
+    testS = { id, title, qs, i: 0, picks: [], pass };
+    testy();
+  }
+  function testy() {
+    if (testS) return testRun();
+    state.tests ||= {};
+    const res = (id, pass) => { const r = state.tests[id]; return r ? `<span class="tscore ${r.best >= pass ? 'ok' : ''}" title="ostatnio ${r.last}%">${r.best >= pass ? '✓ ' : ''}${r.best}%</span>` : '<span class="tscore none">—</span>'; };
+    const ls = Object.keys(window.LESSON_GRAMMAR_Q || {}).map(Number).sort((a, b) => a - b);
+    const n5 = window.JLPT_N5 || [];
+    view.innerHTML = `<div class="stack">
+      <div class="card row"><div><h2 style="margin:0">Quiz ze słówek</h2><div class="muted small">Losowe pytania z wybranych lekcji, za każdym razem inne.</div></div><span class="sp"></span><a class="btn pri" href="#quiz">Otwórz quiz</a></div>
+      <div class="card stack"><h2>Egzaminy próbne w stylu JLPT N5</h2>
+        <div class="muted">Układ jak na prawdziwym egzaminie: 文字・語彙 (słownictwo), 文法 (gramatyka), 読解 (czytanie) i 聴解 (słuchanie — nagranie czyta głos przeglądarki). Pytania ułożyłem sam w stylu egzaminu, w zakresie lekcji 1–16; to nie są pytania z prawdziwego JLPT. Polecenia są po japońsku jak na egzaminie, pod nimi tłumaczenie.</div>
+        ${n5.map(e => `<div class="row trow"><b>${esc(e.title)}</b><span class="muted small">${e.parts.reduce((a, p) => a + p.qs.length, 0)} pytań</span><span class="sp"></span>${res(e.id, 60)}<button class="btn pri" data-t="${e.id}">Start</button></div>`).join('')}
+      </div>
+      <div class="card stack"><h2>Testy z lekcji</h2>
+        <div class="muted">Dwa testy do każdej lekcji: <b>Test 1</b> — słownictwo (14 pytań), <b>Test 2</b> — gramatyka i partykuły (10 pytań). Pytania są zawsze te same, więc widać postęp między podejściami. Zaliczenie od 80%.</div>
+        <div class="tgrid">${ls.map(l => `<div class="tl"><b>Lekcja ${l}</b>
+          <div class="row"><button class="btn" data-t="l${l}-1">Test 1 · słówka</button><span class="sp"></span>${res(`l${l}-1`, 80)}</div>
+          <div class="row"><button class="btn" data-t="l${l}-2">Test 2 · gramatyka</button><span class="sp"></span>${res(`l${l}-2`, 80)}</div></div>`).join('')}</div>
+      </div></div>`;
+    view.querySelectorAll('[data-t]').forEach(b => b.onclick = () => startTest(b.dataset.t));
+  }
+  function testRun() {
+    const t = testS;
+    if (t.i >= t.qs.length) return testEnd();
+    const q = t.qs[t.i], picked = t.picks[t.i], ans = picked !== undefined;
+    const nf = state.settings.furigana === false ? 'nofuri' : '';
+    view.innerHTML = `<div class="stack"><div class="row"><div class="progress sp"><i style="width:${100 * t.i / t.qs.length}%"></i></div>
+        <span class="muted small">${t.i + 1} / ${t.qs.length}</span><button class="btn ghost" id="tstop">Przerwij</button></div>
+      <div class="card stack ttest ${nf}">
+        <div class="tmeta"><span>${esc(t.title)}</span><span>${esc(TEST_SEC[q.sec])}</span></div>
+        <div class="thead jp">${esc(q.head)}</div>${q.sub ? `<div class="muted small">${esc(q.sub)}</div>` : ''}
+        ${q.passage ? `<div class="passage jp">${furi(q.passage).replace(/\n/g, '<br>')}</div>` : ''}
+        ${q.listen ? `<div class="row"><button class="btn" id="tplay">▶ Odtwórz nagranie</button>${ans ? '' : '<span class="muted small">Tekst nagrania zobaczysz po odpowiedzi.</span>'}</div>
+          ${ans ? `<div class="passage jp">${q.listen.map(([who, s]) => `<div><b>${esc(who)}:</b> ${furi(s)}</div>`).join('')}</div>` : ''}` : ''}
+        <div class="tq">${q.q}${q.say ? ` <button class="icon-btn" id="tsay" title="Posłuchaj">🔊</button>` : ''}</div>
+        <div class="choices tchoices">${q.order.map((ci, k) => `<button class="btn ${ans ? (ci === 0 ? 'right' : ci === picked ? 'wrong' : '') : ''}" data-c="${ci}" ${ans ? 'disabled' : ''}><span class="tnum">${k + 1}</span> ${q.choices[ci]}</button>`).join('')}</div>
+        ${ans ? `${q.expl ? `<div class="texpl">${furi(q.expl)}</div>` : ''}<div class="actions"><button class="btn pri" id="tnext">${t.i + 1 < t.qs.length ? 'Dalej' : 'Zobacz wynik'}</button></div><div class="keyhint">albo naciśnij Enter</div>` : ''}
+      </div></div>`;
+    $('#tstop').onclick = () => { if (t.practice) { testS = null; return gramatyka(); } if (confirm('Przerwać test? Wynik nie zostanie zapisany.')) { testS = null; testy(); } };
+    if (q.listen) $('#tplay').onclick = () => sayLines(q.listen);
+    if (q.say) $('#tsay').onclick = () => speak(q.say);
+    if (ans) { const b = $('#tnext'); b.focus(); b.onclick = () => { t.i++; testRun(); window.scrollTo(0, 0); }; return; }
+    view.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const c = +b.dataset.c; t.picks[t.i] = c; chime(c === 0); testRun(); });
+  }
+  function testEnd() {
+    const t = testS, ok = t.qs.filter((q, i) => t.picks[i] === 0).length, pct = Math.round(100 * ok / t.qs.length), passed = pct >= t.pass;
+    if (!t.saved && !t.practice) { const r = state.tests[t.id] ||= { best: 0 }; r.last = pct; r.best = Math.max(r.best, pct); r.at = Date.now(); save(); t.saved = true; }
+    const secs = [...new Set(t.qs.map(q => q.sec))].map(s => {
+      const qi = t.qs.map((q, i) => i).filter(i => t.qs[i].sec === s), o = qi.filter(i => t.picks[i] === 0).length;
+      return `<div class="row"><span>${esc(TEST_SEC[s])}</span><span class="sp"></span><b>${o} / ${qi.length}</b></div>`;
+    }).join('');
+    const wrong = t.qs.map((q, i) => ({ q, i })).filter(x => t.picks[x.i] !== 0);
+    view.innerHTML = `<div class="stack"><div class="card empty"><div class="big">${passed ? '合格' : 'もう少し'}</div>
+        <h2>${ok} / ${t.qs.length} · ${pct}%</h2><div>${passed ? 'Zaliczone!' : `Jeszcze trochę — do zaliczenia potrzeba ${t.pass}%.`}</div>
+        <div class="muted small">${esc(t.title)}</div>
+        <div class="tsecs">${secs}</div>
+        <div class="row" style="justify-content:center;margin-top:16px"><button class="btn pri" id="tagain">Powtórz test</button><button class="btn" id="tback">${t.practice ? 'Wróć do gramatyki' : 'Wszystkie testy'}</button></div></div>
+      ${wrong.length ? `<div class="card stack ${state.settings.furigana === false ? 'nofuri' : ''}"><h3>Błędy (${wrong.length})</h3>${wrong.map(({ q, i }) => `<div class="twrong">
+        <div>${q.q}</div><div class="small"><span class="tbad">✕ ${q.choices[t.picks[i]]}</span>　<span class="tgood">◯ ${q.choices[0]}</span></div>
+        ${q.expl ? `<div class="muted small">${furi(q.expl)}</div>` : ''}</div>`).join('')}</div>` : ''}</div>`;
+    $('#tagain').onclick = () => t.practice ? startPractice(t.lessons) : startTest(t.id);
+    $('#tback').onclick = () => { testS = null; t.practice ? gramatyka() : testy(); };
+  }
+  document.addEventListener('keydown', e => {
+    if (!['testy', 'gramatyka'].includes(route()) || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.ctrlKey || e.altKey) return;
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 4) document.querySelectorAll('.tchoices .btn:not(:disabled)')[n - 1]?.click();
+  });
+
   // --- Słówka ---
   function slowka() {
     const f = state.settings.listLesson ?? 'all';
@@ -637,21 +1086,68 @@
       <div class="row"><h2 style="margin:0">Słówka</h2><span class="sp"></span><button class="btn" id="add">+ Dodaj własne</button></div>
       <div class="row"><select class="txt" id="lf" style="width:auto"><option value="all">Wszystkie lekcje</option>${LESSONS().map(l => `<option value="${l}" ${String(l) === String(f) ? 'selected' : ''}>${lname(l)}</option>`).join('')}</select>
       <input class="txt sp" id="q" placeholder="Szukaj (polski, rōmaji, kana)…" style="min-width:160px"></div>
+      <div class="grpbar"><b>Grupy:</b><div class="chips" id="gf"></div><button class="btn" id="gnew">+ Nowa grupa</button></div>
+      <div id="ginfo"></div>
       <div id="form"></div>
       <div class="muted small"><span class="dot"></span> nowe &nbsp; <span class="dot l"></span> w nauce &nbsp; <span class="dot m"></span> opanowane &nbsp; <span class="dot b"></span> trudne</div>
       </div><div class="card" style="padding:6px 12px"><table class="words" id="tbl"></table></div></div>`;
+    const drawGroups = () => {
+      let gsel = state.settings.listGroup; if (gsel && !grp(gsel)) gsel = state.settings.listGroup = '';
+      $('#gf').innerHTML = `<span class="chip ${!gsel ? 'on' : ''}" data-gf="">Wszystkie słówka</span>` + state.groups.map(g => `<span class="chip grpchip ${gsel === g.id ? 'on' : ''}" data-gf="${g.id}">📁 ${esc(g.name)} <small>${g.w.length}</small></span>`).join('');
+      $('#gf').querySelectorAll('[data-gf]').forEach(c => c.onclick = () => { state.settings.listGroup = c.dataset.gf; save(); drawGroups(); draw(); });
+      $('#lf').style.display = gsel ? 'none' : '';
+      const g = gsel && grp(gsel);
+      $('#ginfo').innerHTML = g ? `<div class="ginfo"><div><b>📁 ${esc(g.name)}</b> <span class="muted small">${g.w.length} słówek</span></div><span class="sp"></span>
+        <button class="btn pri" id="glearn" ${g.w.length ? '' : 'disabled'}>Ucz się (fiszki)</button><button class="btn" id="gquiz" ${g.w.length ? '' : 'disabled'}>Quiz</button>
+        <button class="btn ghost" id="gren">Zmień nazwę</button><button class="btn ghost" id="gdel">Usuń grupę</button></div>
+        ${g.w.length ? '' : '<div class="muted small" style="margin-top:6px">Grupa jest pusta. Przejdź do „Wszystkie słówka” i kliknij 📁 przy słówku, żeby je tu dodać.</div>'}` : '';
+      if (!g) return;
+      $('#glearn').onclick = () => { const q = shuffle(groupItems([g.id])); session = { q, i: 0, done: 0, ok: 0, total: q.length, wrong: [], group: g.name }; location.hash = '#fiszki'; };
+      $('#gquiz').onclick = () => { state.settings.quizGroups = [g.id]; state.settings.quizLessons = []; quizS = null; save(); location.hash = '#quiz'; };
+      $('#gren').onclick = () => { const n = prompt('Nowa nazwa grupy:', g.name); if (n && n.trim()) { g.name = n.trim(); save(); drawGroups(); } };
+      $('#gdel').onclick = () => { if (!confirm(`Usunąć grupę „${g.name}”? Słówka zostaną w aplikacji, zniknie tylko grupa.`)) return; state.groups = state.groups.filter(x => x !== g); state.settings.listGroup = ''; save(); drawGroups(); draw(); };
+    };
+    const newGroup = name => { const g = { id: 'g' + Date.now().toString(36), name: name.trim(), w: [] }; state.groups.push(g); save(); return g; };
+    $('#gnew').onclick = () => { const n = prompt('Nazwa nowej grupy (np. „Jedzenie”, „Czasowniki ruchu”):'); if (n && n.trim()) { const g = newGroup(n); state.settings.listGroup = g.id; save(); drawGroups(); draw(); toast('Utworzono grupę. Dodawaj słówka przyciskiem 📁 w „Wszystkie słówka”.'); } };
+    // Okienko z wyborem grup dla jednego słówka.
+    const groupMenu = (w, btn) => {
+      document.querySelector('.gmenu')?.remove();
+      const m = document.createElement('div'); m.className = 'gmenu card';
+      const fill = () => {
+        m.innerHTML = `<div class="small muted">Dodaj „${esc(w.k || w.h)}” do grup:</div>
+          ${state.groups.map(g => `<label class="row"><input type="checkbox" data-mg="${g.id}" ${g.w.includes(w.id) ? 'checked' : ''}> 📁 ${esc(g.name)}</label>`).join('') || '<div class="small">Nie masz jeszcze grup.</div>'}
+          <div class="row"><input class="txt" id="mgn" placeholder="Nowa grupa…" style="flex:1;min-width:0"><button class="btn" id="mga">Dodaj</button></div>
+          <div class="row"><span class="sp"></span><button class="btn pri" id="mgx">Gotowe</button></div>`;
+        m.querySelectorAll('[data-mg]').forEach(c => c.onchange = () => {
+          const g = grp(c.dataset.mg); g.w = c.checked ? [...new Set([...g.w, w.id])] : g.w.filter(x => x !== w.id); save();
+        });
+        const add = () => { const n = m.querySelector('#mgn').value; if (!n.trim()) return; newGroup(n).w.push(w.id); save(); fill(); };
+        m.querySelector('#mga').onclick = add;
+        m.querySelector('#mgn').onkeydown = e => { if (e.key === 'Enter') add(); };
+        m.querySelector('#mgx').onclick = close;
+      };
+      const close = () => { m.remove(); document.removeEventListener('mousedown', out); drawGroups(); draw(); };
+      const out = e => { if (!m.contains(e.target)) close(); };
+      fill(); document.body.appendChild(m);
+      const r = btn.getBoundingClientRect();
+      m.style.top = Math.min(window.scrollY + r.bottom + 4, window.scrollY + window.innerHeight - m.offsetHeight - 10) + 'px';
+      m.style.left = Math.max(8, Math.min(r.right - m.offsetWidth, window.innerWidth - m.offsetWidth - 8)) + 'px';
+      setTimeout(() => document.addEventListener('mousedown', out), 0);
+    };
     const draw = () => {
       const lf = $('#lf').value, q = $('#q').value.trim().toLowerCase();
       const qk = q ? Kana.key(q) : '';
-      const rows = WORDS.filter(w => (lf === 'all' || String(w.l) === lf) && (!q || w.p.toLowerCase().includes(q) || w.h.includes(q) || (w.k || '').includes(q) || (qk && Kana.key(w.r).includes(qk))));
+      const g = state.settings.listGroup && grp(state.settings.listGroup);
+      const rows = WORDS.filter(w => (g ? g.w.includes(w.id) : (lf === 'all' || String(w.l) === lf)) && (!q || w.p.toLowerCase().includes(q) || w.h.includes(q) || (w.k || '').includes(q) || (qk && Kana.key(w.r).includes(qk))));
       $('#tbl').innerHTML = rows.slice(0, 400).map(w => {
         const a = state.cards[w.id + '>j'], b = state.cards[w.id + '>p'];
         const lv = [level(a), level(b)].includes('b') ? 'b' : (a || b) ? ([a, b].every(x => x && x.ivl >= 21) ? 'm' : 'l') : '';
         return `<tr><td><span class="dot ${lv}"></span></td><td class="jp">${esc(w.k || w.h)}${w.k ? `<small>${esc(w.h)}</small>` : ''}</td>
           <td><div>${esc(w.p)}</div><div class="muted small">${esc(w.r)} · ${lshort(w.l)}</div>${sentenceHtml(w, true)}</td>
-          <td style="white-space:nowrap"><button class="icon-btn" data-s="${w.id}" title="Posłuchaj">🔊</button>${w.own ? `<button class="icon-btn" data-del="${w.id}" title="Usuń">🗑</button>` : ''}</td></tr>`;
-      }).join('') || '<tr><td class="empty">Nic nie znaleziono</td></tr>';
+          <td style="white-space:nowrap"><button class="icon-btn gbtn ${state.groups.some(x => x.w.includes(w.id)) ? 'in' : ''}" data-gm="${w.id}" title="Dodaj do grupy">📁</button><button class="icon-btn" data-s="${w.id}" title="Posłuchaj">🔊</button>${w.own ? `<button class="icon-btn" data-del="${w.id}" title="Usuń">🗑</button>` : ''}</td></tr>`;
+      }).join('') || `<tr><td class="empty">${g && !g.w.length ? 'Grupa jest pusta' : 'Nic nie znaleziono'}</td></tr>`;
       $('#tbl').querySelectorAll('[data-s]').forEach(b => b.onclick = () => speak(BY_ID[b.dataset.s].h));
+      $('#tbl').querySelectorAll('[data-gm]').forEach(b => b.onclick = () => groupMenu(BY_ID[b.dataset.gm], b));
       $('#tbl').querySelectorAll('[data-a=say-ex]').forEach(b => b.onclick = () => speak(b.dataset.t));
       $('#tbl').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
         if (!confirm('Usunąć to słówko?')) return;
@@ -660,6 +1156,7 @@
     };
     $('#lf').onchange = () => { state.settings.listLesson = $('#lf').value; save(); draw(); };
     $('#q').oninput = draw;
+    drawGroups();
     $('#add').onclick = () => {
       $('#form').innerHTML = `<div class="grid g2" style="background:var(--soft);padding:12px;border-radius:12px">
         <label class="field"><span>Rōmaji *</span><input class="txt" id="fr"></label>
@@ -723,6 +1220,7 @@
       <div class="setting" style="display:block"><b>Lekcje w nauce</b><div class="d">Z tych lekcji biorą się fiszki i mini okno.</div>
         <div class="chips" id="ls" style="margin-top:8px">${LESSONS().map(l => `<span class="chip ${sel.has(l) ? 'on' : ''}" data-l="${l}">${lshort(l)}</span>`).join('')}</div>
         <div class="row" style="margin-top:8px"><button class="btn ghost small" id="lall">Wszystkie</button><button class="btn ghost small" id="lnone">Żadna</button></div></div>
+      <div class="setting"><div><b>Motyw</b><div class="d">„Auto” = jak w systemie. Szybko przełączysz też ikoną ☾/☀ w rogu.</div></div>${seg('thm', S.theme || 'auto', [['auto', 'Auto'], ['light', '☀ Jasny'], ['dark', '☾ Ciemny']])}</div>
       <div class="setting"><div><b>Kierunek</b></div>${seg('dir', S.dir, [['mix', 'Oba'], ['jp-pl', 'JP → PL'], ['pl-jp', 'PL → JP']])}</div>
       <div class="setting"><div><b>Nowe słówka dziennie</b><div class="d">Ile nowych kart dochodzi każdego dnia</div></div><input type="number" class="txt" id="np" min="0" max="200" value="${S.newPerDay}" style="width:90px"></div>
       <div class="setting"><div><b>Czytanie przy kanji</b><div class="d">Pokazuj hiraganę pod kanji w pytaniu</div></div>${seg('rd', S.reading ? '1' : '0', [['1', 'Tak'], ['0', 'Nie']])}</div>
@@ -745,6 +1243,7 @@
     bindSeg(view, 'rd', v => { S.reading = v === '1'; save(); });
     bindSeg(view, 'snd', v => { S.sound = v === '1'; save(); });
     bindSeg(view, 'fur', v => { S.furigana = v === '1'; save(); });
+    bindSeg(view, 'thm', v => { S.theme = v; save(); applyTheme(); });
     bindSeg(view, 'ntf', async v => { S.notify = v === '1'; save(); if (S.notify) await askNotify(); });
     $('#np').onchange = e => { S.newPerDay = Math.max(0, Math.min(200, +e.target.value || 0)); save(); };
     $('#inst') && ($('#inst').onclick = async () => { installEvt.prompt(); await installEvt.userChoice; installEvt = null; render(); });
@@ -775,6 +1274,12 @@
     miniStart(); miniRender();
   } else {
     $('nav.tabs').innerHTML = ROUTES.map(([r, i, l]) => `<a href="#${r}" data-r="${r}"><span class="i">${i}</span>${l}</a>`).join('');
+    $('nav.hicons').innerHTML = HICONS.map(([r, i, l]) => `<a href="#${r}" data-r="${r}" title="${l}" aria-label="${l}"><span class="i">${i}</span><span class="hl">${l}</span></a>`).join('') + '<button class="themebtn" id="themeBtn"></button>';
+    $('#themeBtn').onclick = () => { state.settings.theme = themeNow() === 'dark' ? 'light' : 'dark'; save(); applyTheme(); if (route() === 'ustawienia') render(); };
+    document.body.insertAdjacentHTML('afterbegin', BGDECO);
+    document.body.insertAdjacentHTML('beforeend', '<button class="fab" id="fab" title="Szybka karteczka" aria-label="Szybka karteczka">📝</button>');
+    $('#fab').onclick = quickSticky;
+    applyTheme(); renderPins();
     window.addEventListener('hashchange', () => { if (route() !== 'fiszki') { } render(); });
     render();
   }
