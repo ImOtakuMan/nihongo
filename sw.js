@@ -1,6 +1,6 @@
 // Pozwala działać bez internetu i obsługuje kliknięcie w powiadomienie.
-const CACHE = 'nihongo-v30';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'kana.js', 'conj.js', 'sync.js', 'kanji.js', 'vocab.js', 'grammar.js', 'particles.js', 'sentences.js', 'tests.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'nihongo-v33';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'kana.js', 'conj.js', 'sync.js', 'kanji.js', 'kvg/n5.json', 'kvg/n4.json', 'kvg/n3.json', 'kvg/n2.json', 'kvg/n1.json', 'kvg/x.json', 'vocab.js', 'grammar.js', 'particles.js', 'sentences.js', 'tests.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

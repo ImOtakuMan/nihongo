@@ -12,7 +12,7 @@
   const CONF = 'kitoru-sync', BASE = 'kitoru-sync-base';
   // Co synchronizujemy: wszystko z postępów, poza ustawieniami, które dotyczą tylko tego urządzenia.
   const PARTS = ['settings', 'cards', 'days', 'custom', 'parts', 'tests', 'groups', 'notes', 'stickies', 'kanji'];
-  const LOCAL_SETTINGS = new Set(['theme', 'gramTab', 'noteFilter', 'listGroup', 'legendSeen', 'odmMode', 'kjTab', 'kjGroup', 'kjFilter', 'kjMode', 'kjGroups']);
+  const LOCAL_SETTINGS = new Set(['theme', 'gramTab', 'noteFilter', 'listGroup', 'legendSeen', 'odmMode', 'kjTab', 'kjGroup', 'kjFilter', 'kjMode', 'kjGroups', 'kjView', 'kjLes', 'kjLv', 'kjQSrc', 'kjQLes', 'kjQLv']);
 
   // ---------- pomocnicze ----------
   const enc = new TextEncoder(), dec = new TextDecoder();
