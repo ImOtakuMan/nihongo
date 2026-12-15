@@ -1191,13 +1191,14 @@
   const jpText = s => furi(s).replace(/__([^_]+)__/g, '<u>$1</u>');
   const wordJp = w => w.k && w.k !== w.h ? `<span class="jp">${esc(w.k)}</span> <span class="tkana jp">${esc(w.h)}</span>` : `<span class="jp">${esc(w.h)}</span>`;
   // Test 1: słownictwo lekcji (stały zestaw pytań, połowa JP → PL, połowa PL → JP).
-  function vocabQs(ws, n, rnd) {
-    const pick = sshuffle([...ws], rnd).filter((w, i, a) => a.findIndex(x => x.p === w.p || x.h === w.h) === i).slice(0, n);
+  const notUsed = used => w => !used || !(used.has(w.h) || used.has(w.p));
+  function vocabQs(ws, n, rnd, used) {
+    const pick = sshuffle([...ws], rnd).filter((w, i, a) => a.findIndex(x => x.p === w.p || x.h === w.h) === i).filter(notUsed(used)).slice(0, n);
     return pick.map((w, i) => {
       const others = sshuffle(ws.filter(x => x.p !== w.p && x.h !== w.h), rnd).slice(0, 3);
       return i % 2 === 0
-        ? { sec: 'vocab', head: 'Co znaczy to słówko?', q: `<span class="tbig">${wordJp(w)}</span>`, choices: [w, ...others].map(x => esc(x.p)), say: w.h }
-        : { sec: 'vocab', head: 'Jak to powiesz po japońsku?', q: `<span class="tbig">${esc(w.p)}</span>`, choices: [w, ...others].map(wordJp) };
+        ? { sec: 'vocab', w: w.h, wp: w.p, head: 'Co znaczy to słówko?', q: `<span class="tbig">${wordJp(w)}</span>`, choices: [w, ...others].map(x => esc(x.p)), say: w.h }
+        : { sec: 'vocab', w: w.h, wp: w.p, head: 'Jak to powiesz po japońsku?', q: `<span class="tbig">${esc(w.p)}</span>`, choices: [w, ...others].map(wordJp) };
     });
   }
   const lessonWords = l => WORDS.filter(w => w.l === l && !w.own);
@@ -1206,20 +1207,20 @@
   const kanjiWord = w => w.k && w.k !== w.h && /[\u4e00-\u9fff]/.test(w.k) && !/[「」\/・()（）~〜 　]/.test(w.k + w.h);
   const wordLabel = w => kanjiWord(w) ? `${w.k}（${w.h}）` : w.h;
   // Czytanie: słówko w kanji → wybierz zapis kaną (złe odpowiedzi o podobnej długości).
-  function readQs(ws, n, rnd) {
-    const kw = ws.filter(kanjiWord).filter((w, i, a) => a.findIndex(x => x.h === w.h) === i);
+  function readQs(ws, n, rnd, used) {
+    const kw = ws.filter(kanjiWord).filter((w, i, a) => a.findIndex(x => x.h === w.h || x.p === w.p) === i);
     if (kw.length < 4) return [];
-    return sshuffle([...kw], rnd).slice(0, n).map(w => {
+    return sshuffle([...kw], rnd).filter(notUsed(used)).slice(0, n).map(w => {
       const others = sshuffle(kw.filter(x => x.h !== w.h), rnd).sort((a, b) => Math.abs(a.h.length - w.h.length) - Math.abs(b.h.length - w.h.length)).slice(0, 3);
-      return { sec: 'read', head: 'Jak czyta się to słówko?', q: `<span class="tbig jp">${esc(w.k)}</span>`, choices: [w, ...others].map(x => `<span class="jp">${esc(x.h)}</span>`), expl: `${wordLabel(w)} — ${w.p}` };
+      return { sec: 'read', w: w.h, wp: w.p, head: 'Jak czyta się to słówko?', q: `<span class="tbig jp">${esc(w.k)}</span>`, choices: [w, ...others].map(x => `<span class="jp">${esc(x.h)}</span>`), expl: `${wordLabel(w)} — ${w.p}` };
     });
   }
   // Słuchanie: głos czyta słówko → wybierz znaczenie (zapis widać dopiero po odpowiedzi).
-  function listenQs(ws, n, rnd) {
+  function listenQs(ws, n, rnd, used) {
     const ok = ws.filter(w => !/[\/]/.test(w.h)).filter((w, i, a) => a.findIndex(x => x.p === w.p || x.h === w.h) === i);
-    return sshuffle([...ok], rnd).slice(0, n).map(w => {
+    return sshuffle([...ok], rnd).filter(notUsed(used)).slice(0, n).map(w => {
       const others = sshuffle(ok.filter(x => x.p !== w.p && x.h !== w.h), rnd).slice(0, 3);
-      return { sec: 'listen', head: 'Posłuchaj i wybierz znaczenie', q: '<span class="muted">Kliknij 🔊, żeby posłuchać jeszcze raz.</span>', say: w.h, auto: true, choices: [w, ...others].map(x => esc(x.p)), expl: `${wordLabel(w)} — ${w.p}` };
+      return { sec: 'listen', w: w.h, wp: w.p, head: 'Posłuchaj i wybierz znaczenie', q: '<span class="muted">Kliknij 🔊, żeby posłuchać jeszcze raz.</span>', say: w.h, auto: true, choices: [w, ...others].map(x => esc(x.p)), expl: `${wordLabel(w)} — ${w.p}` };
     });
   }
   // Zdania z przykładów: JP → PL i PL → JP.
@@ -1244,10 +1245,15 @@
     testRun();
   }
   // Partykuły: zdania z jedną luką.
-  function partQs(l, n, rnd) {
-    const pool = Object.keys(PART_INFO);
+  // Zdanie bez furigany, tłumaczenia w nawiasie i interpunkcji, z wpisaną odpowiedzią (do wykrywania powtórek).
+  const flatJp = s => s.replace(/\[[^\]]*\]/g, '').replace(/[（(][^）)]*[）)]/g, '').replace(/[\s　。、「」…・?？!！]/g, '');
+  const gramSents = (l, more) => [...(window.LESSON_GRAMMAR_Q?.[l] || []), ...(more ? window.LESSON_GRAMMAR_Q2?.[l] || [] : [])]
+    .map(([q, ch]) => flatJp(q.replace('＿＿', ch[0]))).filter(x => x.length > 5);
+  function partQs(l, n, rnd, more) {
+    const pool = Object.keys(PART_INFO), G = gramSents(l, more);
     const P = (window.PARTICLES || []).filter(p => p[0] === l && parseEx(p[1]).blanks.length === 1);
-    return sshuffle([...P], rnd).slice(0, n).map(p => {
+    const same = p => { const ex = parseEx(p[1]), f = flatJp(ex.parts.map(x => x.t !== undefined ? x.t : ex.blanks[0][0]).join('')); return G.some(g => g === f || (Math.min(g.length, f.length) >= 8 && (g.includes(f) || f.includes(g)))); };
+    return sshuffle([...P], rnd).filter(p => !same(p)).slice(0, n).map(p => {
       const ex = parseEx(p[1]), ok = ex.blanks[0];
       const wrong = sshuffle(pool.filter(o => !ok.includes(o)), rnd).slice(0, 3);
       return { sec: 'part', head: 'Jaka partykuła pasuje w lukę?', q: `<span class="jp">${ex.parts.map(x => x.t !== undefined ? furi(x.t) : '<span class="blank">　</span>').join('')}</span><div class="muted small" style="margin-top:4px">${esc(p[2])}</div>`,
@@ -1255,11 +1261,16 @@
     });
   }
   // Test 2: gramatyka lekcji + partykuły (zdania z jedną luką).
-  function grammarTest(l) { return [...gramQ(l), ...partQs(l, 5, seeded(l * 104729))]; }
+  function grammarTest(l) {
+    const rnd = seeded(l * 104729), qs = [...gramQ(l), ...partQs(l, 5, rnd, true)];
+    // Za mało zdań z partykułami: dopełnij do 10 dodatkowymi pytaniami z gramatyki.
+    const extra = gramQ(l, true).slice(qs.filter(q => q.sec === 'gram').length);
+    return [...qs, ...sshuffle(extra, rnd).slice(0, Math.max(0, 10 - qs.length))];
+  }
   // Test 3: czytanie kanji i słuchanie (stały zestaw).
   function readListenTest(l) {
     const rnd = seeded(l * 31337), ws = lessonWords(l), r = readQs(ws, 6, rnd);
-    return [...r, ...listenQs(ws, 12 - r.length, rnd)];
+    return [...r, ...listenQs(ws, 12 - r.length, rnd, new Set(r.flatMap(q => [q.w, q.wp])))];
   }
   // Test 4: zdania (stały zestaw).
   function sentTest(l) { return sentQs(l, 10, seeded(l * 65537)); }
@@ -1268,11 +1279,12 @@
     const rnd = Math.random, per = k => Math.ceil(k * n / 20) + 1;
     const ws = WORDS.filter(w => ls.includes(w.l) && !w.own), lp = () => ls[Math.floor(rnd() * ls.length)];
     const many = (f, k) => { const out = []; for (let i = 0; i < k * 3 && out.length < k; i++) out.push(...f(lp())); return out.slice(0, k); };
+    const used = new Set(), mark = qs => { qs.forEach(q => { used.add(q.w); used.add(q.wp); }); return qs; };
     return shuffle([
-      ...vocabQs(ws, per(4), rnd), ...readQs(ws, per(3), rnd), ...listenQs(ws, per(3), rnd),
+      ...mark(vocabQs(ws, per(4), rnd)), ...mark(readQs(ws, per(3), rnd, used)), ...listenQs(ws, per(3), rnd, used),
       ...shuffle(ls.flatMap(l => sentQs(l, per(3), rnd))).slice(0, per(3)),
       ...shuffle(ls.flatMap(l => gramQ(l, true))).slice(0, per(4)),
-      ...many(l => partQs(l, 1, rnd), per(3)),
+      ...many(l => partQs(l, 1, rnd, true), per(3)),
     ].filter((q, i, a) => a.findIndex(x => x.q === q.q) === i)).slice(0, n);
   }
   const TEST_NAME = { 1: 'słownictwo', 2: 'gramatyka i partykuły', 3: 'czytanie i słuchanie', 4: 'zdania', r: '🎲 test losowy' };
