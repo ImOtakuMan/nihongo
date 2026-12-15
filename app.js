@@ -46,6 +46,25 @@
   }
   // Grupy słówek (foldery użytkownika): { id, name, w: [id słówek] }.
   const grp = id => state.groups.find(g => g.id === id);
+  // „⭐ Trudne”: specjalna grupa na słówka oznaczone ręcznie gwiazdką (w fiszkach, quizie, Randomkach i na liście).
+  const HARD = 'hard';
+  const gIco = g => g.id === HARD ? '⭐' : '📁';
+  const isStar = id => !!grp(HARD)?.w.includes(id);
+  function toggleStar(id) {
+    let g = grp(HARD); if (!g) { g = { id: HARD, name: 'Trudne', w: [] }; state.groups.unshift(g); }
+    g.w = g.w.includes(id) ? g.w.filter(x => x !== id) : [...g.w, id]; save(); return g.w.includes(id);
+  }
+  function starAll(ids) { let g = grp(HARD); if (!g) { g = { id: HARD, name: 'Trudne', w: [] }; state.groups.unshift(g); } g.w = [...new Set([...g.w, ...ids])]; save(); }
+  const STAR_T = on => on ? 'W trudnych — kliknij, żeby usunąć' : 'Dodaj do trudnych';
+  const starBtn = id => `<button class="icon-btn star ${isStar(id) ? 'on' : ''}" data-star="${id}" title="${STAR_T(isStar(id))}" aria-pressed="${isStar(id)}">${isStar(id) ? '★' : '☆'}</button>`;
+  function bindStars(root, after) {
+    root.querySelectorAll('[data-star]').forEach(b => b.onclick = e => {
+      e.stopPropagation(); const on = toggleStar(b.dataset.star);
+      root.querySelectorAll(`[data-star="${b.dataset.star}"]`).forEach(x => { x.classList.toggle('on', on); x.textContent = on ? '★' : '☆'; x.title = STAR_T(on); x.setAttribute('aria-pressed', on); });
+      if (b.ownerDocument === document) toast(on ? '⭐ Dodane do trudnych' : 'Usunięte z trudnych');
+      after?.(on);
+    });
+  }
   function groupItems(gids = [], dir = state.settings.dir) {
     const dirs = dir === 'mix' ? ['j', 'p'] : dir === 'jp-pl' ? ['j'] : ['p'];
     const ids = new Set(gids.flatMap(g => grp(g)?.w || [])), out = [];
@@ -57,7 +76,7 @@
     const seen = new Set();
     return [...items(lessons, dir), ...groupItems(gids, dir)].filter(it => !seen.has(it.id) && seen.add(it.id));
   }
-  const groupChips = (id, sel) => state.groups.length ? `<div><b>Grupy słówek</b><div class="chips" id="${id}" style="margin-top:6px">${state.groups.map(g => `<span class="chip grpchip ${sel.includes(g.id) ? 'on' : ''}" data-g="${g.id}">📁 ${esc(g.name)} <small>${g.w.length}</small></span>`).join('')}</div></div>` : '';
+  const groupChips = (id, sel) => state.groups.length ? `<div><b>Grupy słówek</b><div class="chips" id="${id}" style="margin-top:6px">${state.groups.map(g => `<span class="chip grpchip ${sel.includes(g.id) ? 'on' : ''}" data-g="${g.id}">${gIco(g)} ${esc(g.name)} <small>${g.w.length}</small></span>`).join('')}</div></div>` : '';
   const st = it => state.cards[it.id];
   const isDue = (it, now = Date.now()) => st(it) && st(it).due <= now;
   // Nowa karta PL → JP pojawia się dopiero, gdy słówko było już widziane w kierunku JP → PL.
@@ -164,10 +183,11 @@
     const speakBtn = `<button class="icon-btn" data-a="speak" title="Posłuchaj">🔊</button>`;
     const ex = sentenceHtml(w);
     root.innerHTML = `<div class="flash ${opts.mini ? '' : 'card'}">
-      <div class="meta"><span>${esc(lshort(w.l))} · ${jpQ ? 'JP → PL' : 'PL → JP'}${opts.tag ? ' · ' + opts.tag : ''}</span><span>${jpQ ? speakBtn : ''}${opts.right || ''}</span></div>
+      <div class="meta"><span>${esc(lshort(w.l))} · ${jpQ ? 'JP → PL' : 'PL → JP'}${opts.tag ? ' · ' + opts.tag : ''}</span><span>${starBtn(w.id)}${jpQ ? speakBtn : ''}${opts.right || ''}</span></div>
       ${q}<div class="zone"></div></div>`;
     const zone = $('.zone', root);
     root.querySelector('[data-a=speak]')?.addEventListener('click', () => speak(w.h));
+    bindStars($('.meta', root));
     let finished = false;
 
     function reveal(ok, extra = '') {
@@ -547,6 +567,7 @@
         ${sentenceHtml(wod, true)}</div>` : ''}
       <div class="card stack hsticky"><div class="row"><b><span class="jp hkanji">付箋</span> Karteczki</b><span class="sp"></span><button class="btn small" id="hsadd">+ Karteczka</button><a class="btn ghost small" href="#notatki">Wszystkie notatki →</a></div>
         ${state.stickies.length ? `<div class="stickies mini-st">${state.stickies.slice(0, 6).map(n => stickyHtml(n, false)).join('')}</div>` : '<div class="muted small">Przyklej sobie ważną rzecz, np. „に przy godzinach, bez に przy あした”.</div>'}</div>
+      ${grp(HARD)?.w.length ? `<div class="card row hard"><span class="hk small-k">⭐</span><div><b>Moje trudne: ${grp(HARD).w.length}</b><div class="muted small">Słówka oznaczone gwiazdką ☆.</div></div><span class="sp"></span><a class="btn" href="#fiszki" id="goStar">Powtórz</a></div>` : ''}
       ${nHard ? `<div class="card row hard"><span class="hk small-k">難</span><div><b>Trudne słówka: ${nHard}</b><div class="muted small">Te ostatnio sprawiały kłopot. Krótka seria pomoże je utrwalić.</div></div><span class="sp"></span><a class="btn" href="#fiszki" id="goHard">Utrwal trudne</a></div>` : ''}
       <div class="brush"><span>学ぶ · co dalej</span></div>
       <div class="htiles">
@@ -570,6 +591,7 @@
     view.querySelectorAll('.mini-st .sticky').forEach(x => x.onclick = e => { if (e.target.closest('[data-hpin]')) { togglePin(e.target.closest('[data-hpin]').dataset.hpin); return render(); } location.hash = '#notatki'; });
     if (wod) { $('#wsay').onclick = () => speak(wod.h); view.querySelectorAll('[data-a=say-ex]').forEach(b => b.onclick = () => speak(b.dataset.t)); }
   }
+  document.addEventListener('click', e => { if (e.target.id === 'goStar') { const q = shuffle(groupItems([HARD])); if (q.length) session = { q, i: 0, done: 0, ok: 0, total: q.length, wrong: [], group: 'Trudne', gico: '⭐' }; } });
   document.addEventListener('click', e => { if (e.target.id === 'goHard') { const q = shuffle(hardItems()); if (q.length) session = { q, i: 0, done: 0, ok: 0, total: q.length, wrong: [], hard: true }; } });
   const dirName = d => ({ mix: 'oba kierunki', 'jp-pl': 'JP → PL', 'pl-jp': 'PL → JP' }[d]);
   const modeName = m => ({ type: 'wpisywanie', choice: 'wybór z 4', self: 'znam / nie znam' }[m]);
@@ -595,12 +617,17 @@
         <div class="row"><b>Kierunek:</b> ${seg('dir', state.settings.dir, [['mix', 'Oba'], ['jp-pl', 'JP → PL'], ['pl-jp', 'PL → JP']])}</div>
         <div class="muted small" id="cnt"></div>
         <div class="row"><button class="btn pri big" id="go">Start</button><button class="btn" id="more">+10 nowych</button><button class="btn" id="hard"></button></div>
-        ${state.groups.length ? `<div class="stack" style="gap:6px"><b>Ucz się grupy słówek</b><div class="row">${state.groups.map(g => `<button class="btn" data-lg="${g.id}" ${g.w.length ? '' : 'disabled'}>📁 ${esc(g.name)} (${g.w.length})</button>`).join('')}</div></div>` : ''}
-      </div>`;
+        ${state.groups.some(g => g.id !== HARD) ? `<div class="stack" style="gap:6px"><b>Ucz się grupy słówek</b><div class="row">${state.groups.filter(g => g.id !== HARD).map(g => `<button class="btn" data-lg="${g.id}" ${g.w.length ? '' : 'disabled'}>${gIco(g)} ${esc(g.name)} (${g.w.length})</button>`).join('')}</div></div>` : ''}
+      </div>
+      <div class="card stack starbox"><div class="row"><span class="hk small-k">⭐</span><div><b>Moje trudne słówka${grp(HARD)?.w.length ? ` (${grp(HARD).w.length})` : ''}</b>
+        <div class="muted small">${grp(HARD)?.w.length ? 'Słówka oznaczone gwiazdką. Ucz się ich osobno albo po prostu przejrzyj listę.' : 'Klikaj ☆ przy słówku w fiszkach, quizie, Randomkach albo na liście słówek, a trafi tutaj.'}</div></div></div>
+        ${grp(HARD)?.w.length ? `<div class="row"><button class="btn pri" data-lg="${HARD}">Ucz się (fiszki)</button><button class="btn" id="sq">Quiz</button><button class="btn" id="sl">Lista do przypomnienia</button></div>` : ''}</div>`;
+      $('#sq')?.addEventListener('click', () => { state.settings.quizGroups = [HARD]; state.settings.quizLessons = []; quizS = null; save(); location.hash = '#quiz'; });
+      $('#sl')?.addEventListener('click', () => { state.settings.listGroup = HARD; save(); location.hash = '#slowka'; });
       view.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => {
         const all = groupItems([b.dataset.lg]), now = Date.now();
         const q = shuffle(all).sort((a, c) => (+!!isDue(c, now)) - (+!!isDue(a, now)));
-        if (q.length) { session = { q, i: 0, done: 0, ok: 0, total: q.length, wrong: [], group: grp(b.dataset.lg).name }; fiszki(); }
+        if (q.length) { session = { q, i: 0, done: 0, ok: 0, total: q.length, wrong: [], group: grp(b.dataset.lg).name, gico: gIco(grp(b.dataset.lg)) }; fiszki(); }
       });
       const upd = () => { const c = counts(); $('#cnt').innerHTML = `Do powtórki: <b>${c.due}</b> · nowe na dziś: <b>${c.newToday}</b> (limit ${state.settings.newPerDay} dziennie) · lekcje: ${state.settings.lessons.map(lshort).join(', ')}`; };
       const updHard = () => { const n = hardItems().length; const b = $('#hard'); b.textContent = `Utrwal trudne (${n})`; b.disabled = !n; b.title = 'Słówka, które ostatnio sprawiały kłopot, nawet jeśli nie czekają jeszcze na powtórkę'; };
@@ -623,8 +650,9 @@
       view.innerHTML = `<div class="card empty"><div class="big">おつかれさま</div><h2>Sesja skończona</h2>
         <div>${s.done} odpowiedzi · ${pct}% dobrze</div>
         ${s.wrong.length ? `<div class="muted small" style="margin-top:10px">Do poprawy: ${[...new Set(s.wrong)].map(id => esc(BY_ID[id.split('>')[0]]?.h)).join('、 ')}</div>` : ''}
-        <div class="row" style="justify-content:center;margin-top:16px"><button class="btn pri" id="again">Wróć</button></div></div>`;
+        <div class="row" style="justify-content:center;margin-top:16px"><button class="btn pri" id="again">Wróć</button>${s.wrong.length ? '<button class="btn" id="wstar">⭐ Dodaj błędne do trudnych</button>' : ''}</div></div>`;
       $('#again').onclick = () => { session = null; fiszki(); };
+      $('#wstar')?.addEventListener('click', e => { starAll(s.wrong.map(id => id.split('>')[0])); e.currentTarget.disabled = true; toast('⭐ Dodane do trudnych'); });
       return;
     }
     const it = s.q[s.i];
@@ -636,7 +664,7 @@
       grade(it, g, s.group ? (!st(it) || isDue(it)) : (!s.hard || isDue(it))); s.done++; if (ok) s.ok++; else s.wrong.push(it.id);
       if (g === 'again') s.q.splice(Math.min(s.q.length, s.i + 4), 0, it);
       s.i++; fiszki();
-    }, { tag: s.group && !isNew ? '📁 ' + s.group : isNew ? 'nowe' : s.hard || hardScore(st(it)) >= 3 ? 'trudne' : '', autoSpeak: false });
+    }, { tag: s.group && !isNew ? (s.gico || '📁') + ' ' + s.group : isNew ? 'nowe' : s.hard || hardScore(st(it)) >= 3 ? 'trudne' : '', autoSpeak: false });
   }
 
   // --- Quiz ---
@@ -676,10 +704,12 @@
       const pct = Math.round(100 * s.ok / s.q.length);
       const mark = pct >= 90 ? '優' : pct >= 70 ? '良' : pct >= 50 ? '可' : '頑張って';
       view.innerHTML = `<div class="card stack"><div class="empty" style="padding:10px"><div class="big">${mark}</div><h2>${s.ok} / ${s.q.length} (${pct}%)</h2></div>
-        ${s.wrong.length ? `<h3>Błędy</h3><table class="words">${s.wrong.map(it => `<tr><td class="jp">${esc(it.w.k || it.w.h)}${it.w.k ? `<small>${esc(it.w.h)}</small>` : ''}</td><td>${esc(it.w.r)}</td><td>${esc(it.w.p)}</td></tr>`).join('')}</table>
-        <button class="btn" id="add">Dodaj błędne do powtórki</button>` : '<div class="empty">Bez błędów! すごい!</div>'}
+        ${s.wrong.length ? `<h3>Błędy</h3><table class="words">${s.wrong.map(it => `<tr><td class="jp">${esc(it.w.k || it.w.h)}${it.w.k ? `<small>${esc(it.w.h)}</small>` : ''}</td><td>${esc(it.w.r)}</td><td>${esc(it.w.p)}</td><td>${starBtn(it.w.id)}</td></tr>`).join('')}</table>
+        <div class="row"><button class="btn" id="add">Dodaj błędne do powtórki</button><button class="btn" id="wstar">⭐ Wszystkie błędne do trudnych</button></div>` : '<div class="empty">Bez błędów! すごい!</div>'}
         <div class="row"><button class="btn pri" id="re">Nowy quiz</button><button class="btn" id="rew">Powtórz tylko błędy</button></div></div>`;
       $('#re').onclick = () => { quizS = null; quiz(); };
+      bindStars(view);
+      $('#wstar')?.addEventListener('click', () => { starAll(s.wrong.map(it => it.w.id)); view.querySelectorAll('[data-star]').forEach(b => { b.classList.add('on'); b.textContent = '★'; }); toast('⭐ Dodane do trudnych'); });
       $('#rew').onclick = () => { if (!s.wrong.length) return; quizS = { q: shuffle([...s.wrong]), i: 0, ok: 0, wrong: [] }; quiz(); };
       $('#add') && ($('#add').onclick = () => { for (const it of s.wrong) { const c = state.cards[it.id]; if (c) c.due = Date.now(); else state.cards[it.id] = { ivl: 0, ease: 2.5, reps: 0, lapses: 0, seen: 0, ok: 0, due: Date.now() }; } save(); toast('Dodane do dzisiejszej powtórki'); });
       return;
@@ -1296,16 +1326,16 @@
       </div><div class="card" style="padding:6px 12px"><table class="words" id="tbl"></table></div></div>`;
     const drawGroups = () => {
       let gsel = state.settings.listGroup; if (gsel && !grp(gsel)) gsel = state.settings.listGroup = '';
-      $('#gf').innerHTML = `<span class="chip ${!gsel ? 'on' : ''}" data-gf="">Wszystkie słówka</span>` + state.groups.map(g => `<span class="chip grpchip ${gsel === g.id ? 'on' : ''}" data-gf="${g.id}">📁 ${esc(g.name)} <small>${g.w.length}</small></span>`).join('');
+      $('#gf').innerHTML = `<span class="chip ${!gsel ? 'on' : ''}" data-gf="">Wszystkie słówka</span>` + state.groups.map(g => `<span class="chip grpchip ${gsel === g.id ? 'on' : ''}" data-gf="${g.id}">${gIco(g)} ${esc(g.name)} <small>${g.w.length}</small></span>`).join('');
       $('#gf').querySelectorAll('[data-gf]').forEach(c => c.onclick = () => { state.settings.listGroup = c.dataset.gf; save(); drawGroups(); draw(); });
       $('#lf').style.display = gsel ? 'none' : '';
       const g = gsel && grp(gsel);
-      $('#ginfo').innerHTML = g ? `<div class="ginfo"><div><b>📁 ${esc(g.name)}</b> <span class="muted small">${g.w.length} słówek</span></div><span class="sp"></span>
+      $('#ginfo').innerHTML = g ? `<div class="ginfo"><div><b>${gIco(g)} ${esc(g.name)}</b> <span class="muted small">${g.w.length} słówek</span></div><span class="sp"></span>
         <button class="btn pri" id="glearn" ${g.w.length ? '' : 'disabled'}>Ucz się (fiszki)</button><button class="btn" id="gquiz" ${g.w.length ? '' : 'disabled'}>Quiz</button>
         <button class="btn ghost" id="gren">Zmień nazwę</button><button class="btn ghost" id="gdel">Usuń grupę</button></div>
-        ${g.w.length ? '' : '<div class="muted small" style="margin-top:6px">Grupa jest pusta. Przejdź do „Wszystkie słówka” i kliknij 📁 przy słówku, żeby je tu dodać.</div>'}` : '';
+        ${g.w.length ? '' : `<div class="muted small" style="margin-top:6px">Grupa jest pusta. Przejdź do „Wszystkie słówka” i kliknij ${g.id === HARD ? '☆' : '📁'} przy słówku, żeby je tu dodać.</div>`}` : '';
       if (!g) return;
-      $('#glearn').onclick = () => { const q = shuffle(groupItems([g.id])); session = { q, i: 0, done: 0, ok: 0, total: q.length, wrong: [], group: g.name }; location.hash = '#fiszki'; };
+      $('#glearn').onclick = () => { const q = shuffle(groupItems([g.id])); session = { q, i: 0, done: 0, ok: 0, total: q.length, wrong: [], group: g.name, gico: gIco(g) }; location.hash = '#fiszki'; };
       $('#gquiz').onclick = () => { state.settings.quizGroups = [g.id]; state.settings.quizLessons = []; quizS = null; save(); location.hash = '#quiz'; };
       $('#gren').onclick = () => { const n = prompt('Nowa nazwa grupy:', g.name); if (n && n.trim()) { g.name = n.trim(); save(); drawGroups(); } };
       $('#gdel').onclick = () => { if (!confirm(`Usunąć grupę „${g.name}”? Słówka zostaną w aplikacji, zniknie tylko grupa.`)) return; state.groups = state.groups.filter(x => x !== g); state.settings.listGroup = ''; save(); drawGroups(); draw(); };
@@ -1318,7 +1348,7 @@
       const m = document.createElement('div'); m.className = 'gmenu card';
       const fill = () => {
         m.innerHTML = `<div class="small muted">Dodaj „${esc(w.k || w.h)}” do grup:</div>
-          ${state.groups.map(g => `<label class="row"><input type="checkbox" data-mg="${g.id}" ${g.w.includes(w.id) ? 'checked' : ''}> 📁 ${esc(g.name)}</label>`).join('') || '<div class="small">Nie masz jeszcze grup.</div>'}
+          ${state.groups.map(g => `<label class="row"><input type="checkbox" data-mg="${g.id}" ${g.w.includes(w.id) ? 'checked' : ''}> ${gIco(g)} ${esc(g.name)}</label>`).join('') || '<div class="small">Nie masz jeszcze grup.</div>'}
           <div class="row"><input class="txt" id="mgn" placeholder="Nowa grupa…" style="flex:1;min-width:0"><button class="btn" id="mga">Dodaj</button></div>
           <div class="row"><span class="sp"></span><button class="btn pri" id="mgx">Gotowe</button></div>`;
         m.querySelectorAll('[data-mg]').forEach(c => c.onchange = () => {
@@ -1347,9 +1377,10 @@
         const lv = [level(a), level(b)].includes('b') ? 'b' : (a || b) ? ([a, b].every(x => x && x.ivl >= 21) ? 'm' : 'l') : '';
         return `<tr><td><span class="dot ${lv}"></span></td><td class="jp">${esc(w.k || w.h)}${w.k ? `<small>${esc(w.h)}</small>` : ''}</td>
           <td><div>${esc(w.p)}</div><div class="muted small">${esc(w.r)} · ${lshort(w.l)}</div>${sentenceHtml(w, true)}</td>
-          <td style="white-space:nowrap"><button class="icon-btn gbtn ${state.groups.some(x => x.w.includes(w.id)) ? 'in' : ''}" data-gm="${w.id}" title="Dodaj do grupy">📁</button><button class="icon-btn" data-s="${w.id}" title="Posłuchaj">🔊</button>${w.own ? `<button class="icon-btn" data-del="${w.id}" title="Usuń">🗑</button>` : ''}</td></tr>`;
+          <td style="white-space:nowrap">${starBtn(w.id)}<button class="icon-btn gbtn ${state.groups.some(x => x.w.includes(w.id)) ? 'in' : ''}" data-gm="${w.id}" title="Dodaj do grupy">📁</button><button class="icon-btn" data-s="${w.id}" title="Posłuchaj">🔊</button>${w.own ? `<button class="icon-btn" data-del="${w.id}" title="Usuń">🗑</button>` : ''}</td></tr>`;
       }).join('') || `<tr><td class="empty">${g && !g.w.length ? 'Grupa jest pusta' : 'Nic nie znaleziono'}</td></tr>`;
       $('#tbl').querySelectorAll('[data-s]').forEach(b => b.onclick = () => speak(BY_ID[b.dataset.s].h));
+      bindStars($('#tbl'), () => { drawGroups(); if (state.settings.listGroup === HARD) draw(); });
       $('#tbl').querySelectorAll('[data-gm]').forEach(b => b.onclick = () => groupMenu(BY_ID[b.dataset.gm], b));
       $('#tbl').querySelectorAll('[data-a=say-ex]').forEach(b => b.onclick = () => speak(b.dataset.t));
       $('#tbl').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {

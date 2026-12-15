@@ -609,3 +609,7 @@ html[data-theme=dark] .zpage { filter: brightness(.9); }
 .kjleg i.t2 { opacity: .6; }
 .kjfbr .t0 { font-weight: 700; }
 .kjfbr .t2 { opacity: .45; }
+.icon-btn.star { color: var(--muted); font-size: 18px; }
+.icon-btn.star.on { color: #e0a800; }
+.starbox .hk { font-size: 22px; }
+.starbox { margin-top: 14px; }

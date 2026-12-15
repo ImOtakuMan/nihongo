@@ -6,6 +6,7 @@ Aplikacja do nauki japońskich słówek z lekcji 1–16 (Minna no Nihongo), zrob
 
 - **Start**: co dziś do zrobienia, seria dni nauki, słówko dnia.
 - **Fiszki**: powtórki rozłożone w czasie. Znane słówka wracają coraz rzadziej, błędne szybko wracają. Odpowiadasz na trzy sposoby: wpisując, wybierając z 4 albo klikając „Znam / Nie znam”. Po odpowiedzi widać przykładowe zdanie. Słówka, które sprawiały kłopot, idą na początek powtórki, wracają częściej i można je przećwiczyć osobno przyciskiem „Utrwal trudne”.
+- **Moje trudne (⭐)**: gwiazdką ☆ przy słówku (w Fiszkach, Quizie, Randomkach i na liście słówek) oznaczasz je jako trudne. Trafia do grupy „⭐ Trudne”: w Fiszkach jest osobne miejsce, żeby się ich uczyć, zrobić z nich quiz albo przejrzeć listę; na Starcie widać, ile ich jest. Po fiszkach i quizie można dodać wszystkie błędne naraz.
 - **Quiz**: losowy test z wybranych lekcji, wynik i lista błędów.
 - **Testy**: dwa stałe testy do każdej lekcji (słownictwo; gramatyka i partykuły, zaliczenie od 80%) oraz dwa egzaminy próbne w stylu JLPT N5 (słownictwo, gramatyka, czytanie, słuchanie). Najlepszy wynik jest zapamiętany.
 - **Randomki** (ikona 窓 w rogu): małe okienko (w Edge/Chrome zawsze na wierzchu), które co X minut pokazuje losowe słówko z wybranych lekcji lub grup i wysyła powiadomienie Windows.
