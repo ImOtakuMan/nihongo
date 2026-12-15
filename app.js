@@ -23,7 +23,7 @@
   function load() {
     let s; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
     s = s || {};
-    return { v: 1, settings: { ...DEFAULTS, ...(s.settings || {}) }, cards: s.cards || {}, days: s.days || {}, custom: s.custom || [], parts: s.parts || {}, tests: s.tests || {}, groups: s.groups || [], notes: s.notes || [], stickies: s.stickies || [] };
+    return { v: 1, settings: { ...DEFAULTS, ...(s.settings || {}) }, cards: s.cards || {}, days: s.days || {}, custom: s.custom || [], parts: s.parts || {}, tests: s.tests || {}, groups: s.groups || [], notes: s.notes || [], stickies: s.stickies || [], kanji: s.kanji || {} };
   }
   let state = load();
   // Stan synchronizacji musi istnieć, zanim pierwszy raz wywołamy save() (np. na nowym urządzeniu).
@@ -479,7 +479,7 @@
   }
 
   // ---------- widoki ----------
-  const ROUTES = [['home', '家', 'Start'], ['fiszki', '札', 'Fiszki'], ['testy', '験', 'Testy'], ['gramatyka', '文', 'Gramatyka'], ['slowka', '語', 'Słówka'], ['notatki', '帳', 'Notatki']];
+  const ROUTES = [['home', '家', 'Start'], ['fiszki', '札', 'Fiszki'], ['testy', '験', 'Testy'], ['gramatyka', '文', 'Gramatyka'], ['slowka', '語', 'Słówka'], ['kanji', '漢', 'Kanji'], ['notatki', '帳', 'Notatki']];
   const HICONS = [['mini', '窓', 'Randomki'], ['staty', '績', 'Postępy'], ['ustawienia', '⚙', 'Ustawienia']];
   const NAV_OF = { quiz: 'testy' };
   const route = () => (location.hash.slice(1) || 'home').split('?')[0];
@@ -489,7 +489,7 @@
     const r = route();
     document.querySelectorAll('nav.tabs a, nav.hicons a').forEach(a => a.classList.toggle('on', a.dataset.r === (NAV_OF[r] || r)));
     view = $('#view');
-    const draw = () => { ({ home, fiszki, quiz, testy, notatki, mini: miniTab, slowka, gramatyka, staty, ustawienia }[r] || home)(); window.scrollTo(0, 0); };
+    const draw = () => { ({ home, fiszki, quiz, testy, notatki, mini: miniTab, slowka, kanji: kanjiTab, gramatyka, staty, ustawienia }[r] || home)(); window.scrollTo(0, 0); };
     const changed = lastRoute && lastRoute !== r; lastRoute = r;
     if (!changed || REDUCE.matches) return draw();
     // Płynne przejście między zakładkami: nowa zawartość lekko się pojawia (tylko opacity i transform, więc bez obciążania przeglądarki).
@@ -1471,6 +1471,196 @@
       state.cards = {}; state.days = {}; save(); toast('Postęp wyzerowany'); render();
     };
   }
+
+  // ---------- Kanji N5: biblioteka znaków, karta z kolejnością kresek i quiz ----------
+  const KJ = () => (window.KANJI || { groups: [], list: [] });
+  const KJ_BY = {}; for (const o of KJ().list) KJ_BY[o.k] = o;
+  const KJ_GNAME = Object.fromEntries(KJ().groups);
+  const kjSt = k => (state.kanji ||= {})[k] || {};
+  const kjLevel = k => { const s = kjSt(k); return (s.n || 0) >= 3 ? 'known' : s.seen ? 'learn' : 'new'; };
+  const KJ_LV = { new: 'nowy', learn: 'uczę się', known: 'znam' };
+  const toHira = s => s.replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  const kunHtml = r => { const [a, b] = r.split('.'); return esc(a) + (b ? `<span class="okuri">${esc(b)}</span>` : ''); };
+  const kunPlain = r => r.replace('.', '');
+  const kjMain = o => [o.on[0], o.kun[0] && kunPlain(o.kun[0])].filter(Boolean).join('・');
+  const fold = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
+  let KJ_WORDS = null;
+  function kjWords(k) {
+    if (!KJ_WORDS) { KJ_WORDS = {}; for (const w of WORDS) if (w.k) for (const c of new Set(w.k)) if (KJ_BY[c]) (KJ_WORDS[c] ||= []).push(w); }
+    return (KJ_WORDS[k] || []).slice().sort((a, b) => a.l - b.l || a.k.length - b.k.length);
+  }
+  function kjSvg(o, upto, cls = '') {   // upto: ile kresek narysować (reszta blado); null = wszystkie
+    const n = upto ?? o.p.length;
+    return `<svg class="kjsvg ${cls}" viewBox="0 0 109 109" aria-hidden="true">${o.p.map((d, i) => `<path d="${d}" class="${i < n ? (upto != null && i === n - 1 ? 'cur' : 'ink') : 'ghost'}"/>`).join('')}</svg>`;
+  }
+  function kjAnimate(svg) {
+    const ps = [...svg.querySelectorAll('path')];
+    svg.getAnimations?.({ subtree: true }).forEach(a => a.cancel());
+    ps.forEach(p => p.setAttribute('class', 'ink'));
+    if (REDUCE.matches) return;
+    let t = 150;
+    ps.forEach(p => {
+      const L = p.getTotalLength(), d = Math.max(260, L * 9);
+      p.style.strokeDasharray = L;
+      p.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: d, delay: t, easing: 'ease-in-out', fill: 'backwards' });
+      t += d + 120;
+    });
+  }
+  let kjList = [];   // kolejność aktualnie widocznych znaków (do strzałek w karcie)
+  function kjCard(k, fromEl) {
+    let o = KJ_BY[k]; if (!o) return;
+    const body = () => {
+      const ws = kjWords(o.k), lv = kjLevel(o.k), s = kjSt(o.k);
+      const ex = ws.map(w => [w, sentenceOf(w)]).find(([, x]) => x);
+      const hl = t => esc(t).split(o.k).join(`<b>${o.k}</b>`);
+      return `<div class="row zbar"><span class="kjgrp">${esc(KJ_GNAME[o.g] || '')}</span><span class="sp"></span>
+          <button class="btn ghost" data-kjnav="-1" aria-label="Poprzedni znak">‹</button><button class="btn ghost" data-kjnav="1" aria-label="Następny znak">›</button>
+          <button class="btn" id="kjx" aria-label="Zamknij">✕</button></div>
+        <div class="kjtop">
+          <div class="kjanim"><div class="kjbig">${kjSvg(o)}</div>
+            <button class="btn" id="kjplay">▶ Kolejność kresek</button><div class="muted small">${o.p.length} ${o.p.length === 1 ? 'kreska' : o.p.length < 5 ? 'kreski' : 'kresek'}</div></div>
+          <div class="kjinfo">
+            <div class="kjmean">${esc(cap(o.m))}</div>
+            <div class="kjread"><span class="kjlab">on</span>${o.on.map(r => `<button class="kjr jp" data-say="${esc(toHira(r))}">${esc(r)}</button>`).join('') || '<span class="muted">—</span>'}</div>
+            <div class="kjread"><span class="kjlab">kun</span>${o.kun.map(r => `<button class="kjr jp" data-say="${esc(kunPlain(r))}">${kunHtml(r)}</button>`).join('') || '<span class="muted">—</span>'}</div>
+            <div class="muted small">on — czytanie chińskie (katakaną), zwykle w słowach z kilku kanji · kun — japońskie (hiraganą), zwykle gdy znak stoi sam; <span class="okuri">szare</span> to końcówka pisana hiraganą.</div>
+            <div class="seg kjlv">${Object.entries(KJ_LV).map(([v, l]) => `<button data-kjlv="${v}" class="${lv === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+            ${s.seen ? `<div class="muted small">W quizie: ${s.ok || 0} dobrze, ${s.miss || 0} źle.</div>` : ''}
+          </div></div>
+        <div class="kjsteps">${o.p.map((_, i) => `<div class="kjstep">${kjSvg(o, i + 1)}<span>${i + 1}</span></div>`).join('')}</div>
+        <h3 class="kjh">Słówka z Twoich lekcji ${ws.length ? `<span class="muted small">(${ws.length})</span>` : ''}</h3>
+        ${ws.length ? `<div class="kjwords">${ws.slice(0, 24).map(w => `<button class="kjw" data-say="${esc(w.h)}"><span class="jp kjwk">${hl(w.k)}</span><span class="jp muted">${esc(w.h)}</span><span class="kjwp">${esc(w.p)}</span><span class="kjtag">${lshort(w.l)}</span></button>`).join('')}</div>`
+          : '<div class="muted small">Tego znaku nie ma jeszcze w słówkach z lekcji 1–16 — pojawi się w kolejnych.</div>'}
+        ${ex ? `<div class="example"><div class="jp">${furi(ex[1][0])} <button class="btn ghost" data-say="${esc(plainJp(furi(ex[1][0])))}" aria-label="Posłuchaj">🔊</button></div><div class="muted">${esc(ex[1][1])}</div></div>` : ''}`;
+    };
+    const z = zoomOpen(() => fromEl && document.body.contains(fromEl) ? fromEl : document.querySelector(`.ktile[data-k="${o.k}"]`), body(), 'kjzoom', () => { document.removeEventListener('keydown', keys); if (route() === 'kanji') redrawTiles(); });
+    const box = z.box;
+    const wire = () => {
+      kjAnimate($('.kjbig svg', box));
+      $('#kjplay', box).onclick = () => kjAnimate($('.kjbig svg', box));
+      $('#kjx', box).onclick = z.close;
+      box.querySelectorAll('[data-say]').forEach(b => b.onclick = () => speak(b.dataset.say));
+      box.querySelectorAll('[data-kjlv]').forEach(b => b.onclick = () => {
+        const v = b.dataset.kjlv, s = (state.kanji ||= {})[o.k] ||= {};
+        if (v === 'new') delete state.kanji[o.k]; else { s.seen ||= 1; s.n = v === 'known' ? 3 : 0; s.last = Date.now(); }
+        save(); box.querySelectorAll('[data-kjlv]').forEach(x => x.classList.toggle('on', x === b));
+      });
+      box.querySelectorAll('[data-kjnav]').forEach(b => b.onclick = () => go(+b.dataset.kjnav));
+    };
+    const go = d => {
+      const list = kjList.length ? kjList : KJ().list.map(x => x.k), i = list.indexOf(o.k);
+      o = KJ_BY[list[(i + d + list.length) % list.length]]; fromEl = null;
+      box.innerHTML = body(); wire(); box.scrollTop = 0;
+    };
+    const keys = e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); };
+    document.addEventListener('keydown', keys);
+    wire();
+  }
+  function redrawTiles() { document.querySelectorAll('.ktile[data-k]').forEach(t => { t.dataset.lv = kjLevel(t.dataset.k); }); kjSummary(); }
+  function kjSummary() {
+    const el = document.getElementById('kjsum'); if (!el) return;
+    const all = KJ().list, c = { new: 0, learn: 0, known: 0 }; all.forEach(o => c[kjLevel(o.k)]++);
+    el.innerHTML = `<div class="kjbar"><i style="width:${c.known / all.length * 100}%" class="k"></i><i style="width:${c.learn / all.length * 100}%" class="l"></i></div>
+      <div class="muted small"><span class="kjdot" data-lv="known"></span> znam ${c.known} · <span class="kjdot" data-lv="learn"></span> uczę się ${c.learn} · <span class="kjdot" data-lv="new"></span> nowe ${c.new} — razem ${all.length}</div>`;
+  }
+
+  function kanjiTab() {
+    const S = state.settings, tab = S.kjTab || 'lib';
+    view.innerHTML = `<div class="stack"><div class="card stack">
+        <div class="row"><div><h2 style="margin:0"><span class="jp hkanji">漢字</span> Kanji N5</h2>
+          <div class="muted small">Najważniejsze znaki na poziom N5. Kliknij znak: zobaczysz kolejność kresek, czytania i słówka z Twoich lekcji.</div></div></div>
+        <div id="kjsum"></div>
+        <div class="seg" id="kjtab"><button data-t="lib" class="${tab === 'lib' ? 'on' : ''}">📖 Biblioteka</button><button data-t="quiz" class="${tab === 'quiz' ? 'on' : ''}">✎ Quiz</button></div>
+      </div><div id="kjbody" class="stack"></div>
+      <div class="muted small" style="text-align:center">Kształty i kolejność kresek: <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> © Ulrich Apel, licencja CC BY-SA 3.0.</div></div>`;
+    kjSummary();
+    view.querySelectorAll('#kjtab button').forEach(b => b.onclick = () => { S.kjTab = b.dataset.t; save(); kanjiTab(); });
+    (tab === 'quiz' ? kjQuiz : kjLibrary)($('#kjbody'));
+  }
+  function kjLibrary(root) {
+    const S = state.settings, g = S.kjGroup || 'all', f = S.kjFilter || 'all';
+    root.innerHTML = `<div class="card stack">
+        <input class="txt" id="kjq" type="search" placeholder="Szukaj: woda, みず, mizu albo 水" autocomplete="off">
+        <div class="chips" id="kjg"><span class="chip ${g === 'all' ? 'on' : ''}" data-g="all">Wszystkie</span>${KJ().groups.map(([id, n]) => `<span class="chip ${g === id ? 'on' : ''}" data-g="${id}">${n}</span>`).join('')}</div>
+        <div class="seg" id="kjf">${[['all', 'Wszystkie'], ['new', 'Nowe'], ['learn', 'Uczę się'], ['known', 'Znam']].map(([v, l]) => `<button data-f="${v}" class="${f === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+      </div><div id="kjgrid" class="stack"></div>`;
+    const draw = () => {
+      const raw = $('#kjq', root).value.trim().toLowerCase().normalize('NFC'), q = fold(raw), qh = toHira(raw);
+      const hit = o => !q || o.k === raw || fold(o.m).includes(q) || [...o.on, ...o.kun].some(r => { const h = toHira(kunPlain(r)); return h.startsWith(qh) || (/^[a-z]+$/.test(q) && window.Kana && Kana.toRomaji(h).startsWith(q)); });
+      const list = KJ().list.filter(o => (g === 'all' || o.g === g) && (f === 'all' || kjLevel(o.k) === f) && hit(o));
+      kjList = list.map(o => o.k);
+      const groups = KJ().groups.filter(([id]) => list.some(o => o.g === id));
+      $('#kjgrid', root).innerHTML = list.length ? groups.map(([id, n]) => `<div class="card"><h3 class="kjh" style="margin-top:0">${n}</h3><div class="kgrid">${list.filter(o => o.g === id).map(o =>
+        `<button class="ktile" data-k="${o.k}" data-lv="${kjLevel(o.k)}" title="${esc(o.m)}"><span class="kc jp">${o.k}</span><span class="km">${esc(o.m.split(/[;,]/)[0])}</span></button>`).join('')}</div></div>`).join('')
+        : '<div class="card muted">Nic nie pasuje do wyszukiwania.</div>';
+      root.querySelectorAll('.ktile').forEach(t => t.onclick = () => kjCard(t.dataset.k, t));
+    };
+    $('#kjq', root).oninput = draw;
+    root.querySelectorAll('#kjg .chip').forEach(c => c.onclick = () => { S.kjGroup = c.dataset.g; save(); kjLibrary(root); });
+    root.querySelectorAll('#kjf button').forEach(b => b.onclick = () => { S.kjFilter = b.dataset.f; save(); kjLibrary(root); });
+    draw();
+  }
+
+  let kjQ = null;   // stan quizu w tej sesji: { ok, all, streak, best, again: [], prev }
+  function kjQuiz(root) {
+    const S = state.settings, mode = S.kjMode || 'm', gs = new Set(S.kjGroups || KJ().groups.map(([id]) => id));
+    kjQ ||= { ok: 0, all: 0, streak: 0, best: 0, again: [], prev: null };
+    root.innerHTML = `<div class="card stack">
+        <div class="seg" id="kjm">${[['m', '漢 → znaczenie'], ['r', '漢 → czytanie'], ['k', 'znaczenie → 漢']].map(([v, l]) => `<button data-m="${v}" class="${mode === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <div class="chips" id="kjqg">${KJ().groups.map(([id, n]) => `<span class="chip ${gs.has(id) ? 'on' : ''}" data-g="${id}">${n}</span>`).join('')}</div>
+        <div class="muted small" id="kjst"></div></div>
+      <div class="card odm kjqcard" id="kjqc"></div>`;
+    root.querySelectorAll('#kjm button').forEach(b => b.onclick = () => { S.kjMode = b.dataset.m; save(); kjQuiz(root); });
+    root.querySelectorAll('#kjqg .chip').forEach(c => c.onclick = () => {
+      gs.has(c.dataset.g) ? gs.delete(c.dataset.g) : gs.add(c.dataset.g);
+      if (!gs.size) { gs.add(c.dataset.g); return toast('Zostaw co najmniej jedną grupę'); }
+      S.kjGroups = [...gs]; save(); kjQuiz(root);
+    });
+    const stat = () => { $('#kjst', root).textContent = kjQ.all ? `Dobrze ${kjQ.ok} z ${kjQ.all} · seria ${kjQ.streak} (najlepsza ${kjQ.best})` : 'Wybierz odpowiedź myszką albo klawiszami 1–4. Znaki, z którymi masz kłopot, wracają częściej.'; };
+    stat();
+    const pool = KJ().list.filter(o => gs.has(o.g));
+    const pick = () => {
+      const due = kjQ.again.find(a => a.at <= kjQ.all && gs.has(KJ_BY[a.k].g));
+      if (due) { kjQ.again.splice(kjQ.again.indexOf(due), 1); return KJ_BY[due.k]; }
+      const w = o => { const s = kjSt(o.k), lv = kjLevel(o.k); return (lv === 'known' ? 1 : lv === 'learn' ? 4 : 3) + Math.min(4, s.miss || 0); };
+      const cand = pool.filter(o => o.k !== kjQ.prev); let tot = cand.reduce((a, o) => a + w(o), 0), r = Math.random() * tot;
+      for (const o of cand) { r -= w(o); if (r <= 0) return o; } return cand[0];
+    };
+    const ask = () => {
+      const o = pick(); kjQ.prev = o.k;
+      const label = x => mode === 'm' ? cap(x.m) : mode === 'r' ? kjMain(x) : x.k;
+      const near = shuffle(KJ().list.filter(x => x.k !== o.k && x.g === o.g)), far = shuffle(KJ().list.filter(x => x.k !== o.k && x.g !== o.g));
+      const opts = [o]; for (const x of [...near.slice(0, mode === 'r' ? 1 : 2), ...far, ...near]) { if (opts.length >= 4) break; if (!opts.some(y => label(y) === label(x))) opts.push(x); }
+      shuffle(opts);
+      const box = $('#kjqc', root);
+      box.innerHTML = `<div class="muted small">${mode === 'm' ? 'Co znaczy ten znak?' : mode === 'r' ? 'Jak czyta się ten znak? (on・kun)' : 'Który znak to…'}</div>
+        ${mode === 'k' ? `<div class="kjqmean">${esc(cap(o.m))}</div>` : `<div class="kjqk jp">${o.k}</div>`}
+        <div class="grid pchoices kjch ${mode === 'k' ? 'big' : ''}">${opts.map((x, i) => `<button class="btn ${mode === 'm' ? '' : 'jp'}" data-i="${i}"><small>${i + 1}</small> ${esc(label(x))}</button>`).join('')}</div>
+        <div id="kjfb"></div>`;
+      box.querySelectorAll('.kjch .btn').forEach(b => b.onclick = () => {
+        if (box.dataset.done) return; box.dataset.done = 1;
+        const x = opts[+b.dataset.i], good = x === o, s = (state.kanji ||= {})[o.k] ||= {};
+        s.seen = (s.seen || 0) + 1; s.last = Date.now();
+        if (good) { s.ok = (s.ok || 0) + 1; s.n = (s.n || 0) + 1; kjQ.ok++; kjQ.streak++; kjQ.best = Math.max(kjQ.best, kjQ.streak); }
+        else { s.miss = (s.miss || 0) + 1; s.n = 0; kjQ.streak = 0; kjQ.again.push({ k: o.k, at: kjQ.all + 3 }); }
+        kjQ.all++; save(); chime(good); stat(); kjSummary();
+        box.querySelectorAll('.kjch .btn').forEach((y, i) => { if (opts[i] === o) y.classList.add('good'); else if (y === b) y.classList.add('badc'); y.disabled = true; });
+        $('#kjfb', box).innerHTML = `<div class="kjfb ${good ? 'ok' : 'bad'}"><button class="kjfbk jp" title="Otwórz kartę znaku">${o.k}</button>
+          <div><b>${esc(cap(o.m))}</b><div class="jp">${o.on.map(esc).join('、')}${o.on.length && o.kun.length ? ' ・ ' : ''}${o.kun.map(kunHtml).join('、')}</div></div>
+          <span class="sp"></span><button class="btn pri" id="kjnext">Dalej ⏎</button></div>`;
+        $('.kjfbk', box).onclick = e => kjCard(o.k, e.currentTarget);
+        $('#kjnext', box).onclick = () => { delete box.dataset.done; ask(); };
+        if (good) speak(o.kun[0] ? kunPlain(o.kun[0]) : toHira(o.on[0]));
+      });
+    };
+    ask();
+  }
+  document.addEventListener('keydown', e => {
+    if (route() !== 'kanji' || e.target.tagName === 'INPUT' || document.querySelector('.kjzoom')) return;
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 4) document.querySelectorAll('.kjch .btn')[n - 1]?.click();
+    if (e.key === 'Enter') document.getElementById('kjnext')?.click();
+  });
 
   // ---------- Synchronizacja (GitHub Gist, szyfrowane hasłem) ----------
   const BUSY_ROUTES = new Set(['fiszki', 'quiz', 'testy', 'mini']);

@@ -11,8 +11,8 @@
   const API = 'https://api.github.com';
   const CONF = 'kitoru-sync', BASE = 'kitoru-sync-base';
   // Co synchronizujemy: wszystko z postępów, poza ustawieniami, które dotyczą tylko tego urządzenia.
-  const PARTS = ['settings', 'cards', 'days', 'custom', 'parts', 'tests', 'groups', 'notes', 'stickies'];
-  const LOCAL_SETTINGS = new Set(['theme', 'gramTab', 'noteFilter', 'listGroup', 'legendSeen', 'odmMode']);
+  const PARTS = ['settings', 'cards', 'days', 'custom', 'parts', 'tests', 'groups', 'notes', 'stickies', 'kanji'];
+  const LOCAL_SETTINGS = new Set(['theme', 'gramTab', 'noteFilter', 'listGroup', 'legendSeen', 'odmMode', 'kjTab', 'kjGroup', 'kjFilter', 'kjMode', 'kjGroups']);
 
   // ---------- pomocnicze ----------
   const enc = new TextEncoder(), dec = new TextDecoder();
@@ -99,6 +99,7 @@
     notes: (l, r) => ((r.up || 0) > (l.up || 0) ? r : l),
     stickies: (l, r) => ((r.up || r.at || 0) > (l.up || l.at || 0) ? r : l),
     groups: (l, r) => ({ ...l, w: [...new Set([...(l.w || []), ...(r.w || [])])] }),
+    kanji: (l, r) => ((r.last || 0) > (l.last || 0) ? r : l),
     custom: l => l,
     settings: l => l,
   };
