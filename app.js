@@ -1474,7 +1474,9 @@
 
   // ---------- Kanji: znaki z lekcji, poziomy JLPT (N5–N1), karta z kolejnością kresek i quiz ----------
   const KJ_SRC = window.KANJI || { groups: [], lessons: {}, list: [] };
-  const KJ_ALL = KJ_SRC.list.map(([k, lv, m, on, kun, s, g]) => ({ k, lv, m, on: on ? on.split('、') : [], kun: kun ? kun.split('、') : [], s, g }));
+  // Przed czytaniem w kanji.js: * = występuje w słówkach z lekcji (stopień 0), ^ = podstawowe (1), bez znaku = na później (2).
+  const kjRd = s => (s ? s.split('、') : []).map(r => [r.replace(/^[*^]+/, ''), r[0] === '*' ? 0 : r[0] === '^' ? 1 : 2]);
+  const KJ_ALL = KJ_SRC.list.map(([k, lv, m, on, kun, s, g]) => { const a = kjRd(on), b = kjRd(kun); return { k, lv, m, on: a.map(x => x[0]), onT: a.map(x => x[1]), kun: b.map(x => x[0]), kunT: b.map(x => x[1]), s, g }; });
   const KJ_BY = {}; for (const o of KJ_ALL) KJ_BY[o.k] = o;
   const KJ_GNAME = Object.fromEntries(KJ_SRC.groups);
   const KJ_LESSONS = Object.keys(KJ_SRC.lessons).map(Number).sort((a, b) => a - b);
@@ -1489,7 +1491,18 @@
   const toHira = s => s.replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
   const kunHtml = r => { const [a, b] = r.split('.'); return esc(a) + (b ? `<span class="okuri">${esc(b)}</span>` : ''); };
   const kunPlain = r => r.replace('.', '');
-  const kjMain = o => [o.on[0], o.kun[0] && kunPlain(o.kun[0])].filter(Boolean).join('・');
+  const kjMain = o => { const m = [o.onT[0] < 2 && o.on[0], o.kunT[0] < 2 && kunPlain(o.kun[0])].filter(Boolean); return (m.length ? m : [o.on[0] || kunPlain(o.kun[0] || '')]).join('・'); };
+  const kjSay = o => (o.kun[0] && (!o.on[0] || o.kunT[0] <= o.onT[0])) ? kunPlain(o.kun[0]) : toHira(o.on[0] || '');
+  const KJ_TT = ['W Twoich słówkach z lekcji', 'Podstawowe — warto znać', 'Rzadsze — na później'];
+  function kjReads(o, kind) {   // przyciski czytań; rzadsze schowane pod „+N”
+    const list = o[kind], T = o[kind + 'T'];
+    const one = (r, i) => `<button class="kjr jp t${T[i]}" title="${KJ_TT[T[i]]}" data-say="${esc(kind === 'on' ? toHira(r) : kunPlain(r))}">${kind === 'on' ? esc(r) : kunHtml(r)}</button>`;
+    const main = list.map((r, i) => T[i] < 2 ? one(r, i) : '').join(''), rare = list.map((r, i) => T[i] === 2 ? one(r, i) : '').join('');
+    const nRare = T.filter(t => t === 2).length;
+    if (!list.length) return '<span class="muted">—</span>';
+    if (!main) return rare;
+    return main + (nRare ? `<button class="kjmore" data-more>+${nRare} ${nRare === 1 ? 'rzadsze' : 'rzadszych'}</button><span class="kjrare" hidden>${rare}</span>` : '');
+  }
   const fold = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
   const kreski = n => n + ' ' + (n === 1 ? 'kreska' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'kreski' : 'kresek');
   let KJ_WORDS = null, KJ_ROMA = null;
@@ -1537,8 +1550,9 @@
             <button class="btn" id="kjplay" disabled>▶ Kolejność kresek</button><div class="muted small">${kreski(o.s)}</div></div>
           <div class="kjinfo">
             <div class="kjmean">${esc(cap(o.m))}</div>
-            <div class="kjread"><span class="kjlab">on</span>${o.on.map(r => `<button class="kjr jp" data-say="${esc(toHira(r))}">${esc(r)}</button>`).join('') || '<span class="muted">—</span>'}</div>
-            <div class="kjread"><span class="kjlab">kun</span>${o.kun.map(r => `<button class="kjr jp" data-say="${esc(kunPlain(r))}">${kunHtml(r)}</button>`).join('') || '<span class="muted">—</span>'}</div>
+            <div class="kjread"><span class="kjlab">on</span>${kjReads(o, 'on')}</div>
+            <div class="kjread"><span class="kjlab">kun</span>${kjReads(o, 'kun')}</div>
+            <div class="kjleg small"><span><i class="t0"></i>w Twoich słówkach</span><span><i class="t1"></i>podstawowe</span><span><i class="t2"></i>na później</span></div>
             <div class="muted small">on — czytanie chińskie (katakaną), zwykle w słowach z kilku kanji · kun — japońskie (hiraganą), zwykle gdy znak stoi sam; <span class="okuri">szare</span> to końcówka pisana hiraganą.</div>
             <div class="seg kjlv">${Object.entries(KJ_LV).map(([v, l]) => `<button data-kjlv="${v}" class="${lv === v ? 'on' : ''}">${l}</button>`).join('')}</div>
             ${s.seen ? `<div class="muted small">W quizie: ${s.ok || 0} dobrze, ${s.miss || 0} źle.</div>` : ''}
@@ -1562,6 +1576,7 @@
       }).catch(() => { if (cur === o) $('.kjsteps', box).innerHTML = '<div class="muted small">Kolejność kresek wczyta się, gdy będzie internet.</div>'; });
       $('#kjx', box).onclick = z.close;
       box.querySelectorAll('[data-say]').forEach(b => b.onclick = () => speak(b.dataset.say));
+      box.querySelectorAll('[data-more]').forEach(b => b.onclick = () => { b.nextElementSibling.hidden = false; b.remove(); });
       box.querySelectorAll('[data-kjlv]').forEach(b => b.onclick = () => {
         const v = b.dataset.kjlv, s = (state.kanji ||= {})[o.k] ||= {};
         if (v === 'new') { s.seen = 0; s.n = 0; } else { s.seen ||= 1; s.n = v === 'known' ? 3 : 0; } s.last = Date.now();
@@ -1701,11 +1716,11 @@
         kjQ.all++; save(); chime(good); stat(); kjSummary();
         box.querySelectorAll('.kjch .btn').forEach((y, i) => { if (opts[i] === o) y.classList.add('good'); else if (y === b) y.classList.add('badc'); y.disabled = true; });
         $('#kjfb', box).innerHTML = `<div class="kjfb ${good ? 'ok' : 'bad'}"><button class="kjfbk jp" title="Otwórz kartę znaku">${o.k}</button>
-          <div><b>${esc(cap(o.m))}</b><div class="jp">${o.on.map(esc).join('、')}${o.on.length && o.kun.length ? ' ・ ' : ''}${o.kun.map(kunHtml).join('、')}</div></div>
+          <div><b>${esc(cap(o.m))}</b><div class="jp kjfbr">${o.on.map((r, i) => `<span class="t${o.onT[i]}">${esc(r)}</span>`).join('、')}${o.on.length && o.kun.length ? ' ・ ' : ''}${o.kun.map((r, i) => `<span class="t${o.kunT[i]}">${kunHtml(r)}</span>`).join('、')}</div></div>
           <span class="sp"></span><button class="btn pri" id="kjnext">Dalej ⏎</button></div>`;
         $('.kjfbk', box).onclick = e => kjCard(o.k, e.currentTarget);
         $('#kjnext', box).onclick = () => { delete box.dataset.done; ask(); };
-        if (good) speak(o.kun[0] ? kunPlain(o.kun[0]) : toHira(o.on[0] || ''));
+        if (good) speak(kjSay(o));
       });
     };
     ask();
