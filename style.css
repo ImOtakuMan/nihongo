@@ -190,6 +190,7 @@ nav.tabs a { min-width: 0; }
 .passage { background: var(--soft); border-radius: 12px; padding: 12px 14px; line-height: 2; font-size: 17px; }
 .tq { font-size: 22px; line-height: 2; text-align: center; padding: 6px 0; }
 .tq .tbig { font-size: 30px; }
+.tq .tsent { font-size: 20px; line-height: 1.8; }
 .tq u { text-underline-offset: 6px; text-decoration-thickness: 2px; text-decoration-color: var(--accent); }
 .tchoices .btn { text-align: left; display: flex; align-items: center; gap: 10px; font-size: 18px; line-height: 1.8; }
 .tchoices .btn:disabled { opacity: .55; } .tchoices .btn.right, .tchoices .btn.wrong { opacity: 1; }

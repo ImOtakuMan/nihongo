@@ -1185,15 +1185,14 @@
   });
 
   // ---------- Testy: z lekcji (2 na lekcję) i egzaminy próbne w stylu JLPT N5 ----------
-  const TEST_SEC = { vocab: 'Słownictwo', gram: 'Gramatyka', part: 'Partykuły', goi: '文字・語彙 · słownictwo', bunpo: '文法 · gramatyka', dokkai: '読解 · czytanie', chokai: '聴解 · słuchanie' };
+  const TEST_SEC = { vocab: 'Słownictwo', read: 'Czytanie kanji', listen: 'Słuchanie', sent: 'Zdania', gram: 'Gramatyka', part: 'Partykuły', goi: '文字・語彙 · słownictwo', bunpo: '文法 · gramatyka', dokkai: '読解 · czytanie', chokai: '聴解 · słuchanie' };
   function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function sshuffle(a, rnd) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   const jpText = s => furi(s).replace(/__([^_]+)__/g, '<u>$1</u>');
   const wordJp = w => w.k && w.k !== w.h ? `<span class="jp">${esc(w.k)}</span> <span class="tkana jp">${esc(w.h)}</span>` : `<span class="jp">${esc(w.h)}</span>`;
   // Test 1: słownictwo lekcji (stały zestaw pytań, połowa JP → PL, połowa PL → JP).
-  function vocabTest(l) {
-    const rnd = seeded(l * 7919), ws = WORDS.filter(w => w.l === l);
-    const pick = sshuffle([...ws], rnd).filter((w, i, a) => a.findIndex(x => x.p === w.p || x.h === w.h) === i).slice(0, 14);
+  function vocabQs(ws, n, rnd) {
+    const pick = sshuffle([...ws], rnd).filter((w, i, a) => a.findIndex(x => x.p === w.p || x.h === w.h) === i).slice(0, n);
     return pick.map((w, i) => {
       const others = sshuffle(ws.filter(x => x.p !== w.p && x.h !== w.h), rnd).slice(0, 3);
       return i % 2 === 0
@@ -1201,28 +1200,82 @@
         : { sec: 'vocab', head: 'Jak to powiesz po japońsku?', q: `<span class="tbig">${esc(w.p)}</span>`, choices: [w, ...others].map(wordJp) };
     });
   }
-  const gramQ = l => (window.LESSON_GRAMMAR_Q?.[l] || []).map(([q, ch, ex]) => ({ sec: 'gram', head: `Lekcja ${l} · wybierz poprawną odpowiedź`, q: `<span class="jp">${jpText(q)}</span>`, choices: ch.map(c => `<span class="jp">${furi(c)}</span>`), expl: ex }));
+  const lessonWords = l => WORDS.filter(w => w.l === l && !w.own);
+  function vocabTest(l) { return vocabQs(lessonWords(l), 14, seeded(l * 7919)); }
+  // Słówka zapisane kanji, bez wariantów i nawiasów (do pytań o czytanie).
+  const kanjiWord = w => w.k && w.k !== w.h && /[\u4e00-\u9fff]/.test(w.k) && !/[「」\/・()（）~〜 　]/.test(w.k + w.h);
+  const wordLabel = w => kanjiWord(w) ? `${w.k}（${w.h}）` : w.h;
+  // Czytanie: słówko w kanji → wybierz zapis kaną (złe odpowiedzi o podobnej długości).
+  function readQs(ws, n, rnd) {
+    const kw = ws.filter(kanjiWord).filter((w, i, a) => a.findIndex(x => x.h === w.h) === i);
+    if (kw.length < 4) return [];
+    return sshuffle([...kw], rnd).slice(0, n).map(w => {
+      const others = sshuffle(kw.filter(x => x.h !== w.h), rnd).sort((a, b) => Math.abs(a.h.length - w.h.length) - Math.abs(b.h.length - w.h.length)).slice(0, 3);
+      return { sec: 'read', head: 'Jak czyta się to słówko?', q: `<span class="tbig jp">${esc(w.k)}</span>`, choices: [w, ...others].map(x => `<span class="jp">${esc(x.h)}</span>`), expl: `${wordLabel(w)} — ${w.p}` };
+    });
+  }
+  // Słuchanie: głos czyta słówko → wybierz znaczenie (zapis widać dopiero po odpowiedzi).
+  function listenQs(ws, n, rnd) {
+    const ok = ws.filter(w => !/[\/]/.test(w.h)).filter((w, i, a) => a.findIndex(x => x.p === w.p || x.h === w.h) === i);
+    return sshuffle([...ok], rnd).slice(0, n).map(w => {
+      const others = sshuffle(ok.filter(x => x.p !== w.p && x.h !== w.h), rnd).slice(0, 3);
+      return { sec: 'listen', head: 'Posłuchaj i wybierz znaczenie', q: '<span class="muted">Kliknij 🔊, żeby posłuchać jeszcze raz.</span>', say: w.h, auto: true, choices: [w, ...others].map(x => esc(x.p)), expl: `${wordLabel(w)} — ${w.p}` };
+    });
+  }
+  // Zdania z przykładów: JP → PL i PL → JP.
+  function sentQs(l, n, rnd) {
+    const S = Object.entries(window.SENT || {}).filter(([k]) => k.split('|')[0] === String(l)).map(([, v]) => v)
+      .filter((x, i, a) => a.findIndex(y => y[1] === x[1] || y[0] === x[0]) === i);
+    if (S.length < 4) return [];
+    return sshuffle([...S], rnd).slice(0, n).map((x, i) => {
+      const others = sshuffle(S.filter(y => y !== x), rnd).slice(0, 3);
+      return i % 2 === 0
+        ? { sec: 'sent', head: 'Co znaczy to zdanie?', q: `<span class="jp tsent">${furi(x[0])}</span>`, say: plainJp(furi(x[0])), choices: [x, ...others].map(y => esc(y[1])) }
+        : { sec: 'sent', head: 'Jak to powiesz po japońsku?', q: `<span class="tsent">${esc(x[1])}</span>`, choices: [x, ...others].map(y => `<span class="jp">${furi(y[0])}</span>`) };
+    });
+  }
+  const gramQ = (l, more) => [...(window.LESSON_GRAMMAR_Q?.[l] || []), ...(more ? window.LESSON_GRAMMAR_Q2?.[l] || [] : [])]
+    .map(([q, ch, ex]) => ({ sec: 'gram', head: `Lekcja ${l} · wybierz poprawną odpowiedź`, q: `<span class="jp">${jpText(q)}</span>`, choices: ch.map(c => `<span class="jp">${furi(c)}</span>`), expl: ex }));
   // Ćwiczenia z gramatyki (zakładka Gramatyka): losowe pytania z wybranych lekcji, wynik się nie zapisuje.
   function startPractice(ls) {
-    const qs = shuffle(ls.flatMap(gramQ)).slice(0, 10);
+    const qs = shuffle(ls.flatMap(l => gramQ(l, true))).slice(0, 10);
     qs.forEach(q => { q.order = shuffle(q.choices.map((_, i) => i)); });
     testS = { practice: true, lessons: ls, title: 'Ćwiczenia z gramatyki · ' + (ls.length > 4 ? ls.length + ' lekcji' : ls.map(l => 'L' + l).join(', ')), qs, i: 0, picks: [], pass: 80 };
     testRun();
   }
-  // Test 2: gramatyka lekcji + partykuły (zdania z jedną luką).
-  function grammarTest(l) {
-    const rnd = seeded(l * 104729);
-    const qs = gramQ(l);
+  // Partykuły: zdania z jedną luką.
+  function partQs(l, n, rnd) {
     const pool = Object.keys(PART_INFO);
     const P = (window.PARTICLES || []).filter(p => p[0] === l && parseEx(p[1]).blanks.length === 1);
-    sshuffle([...P], rnd).slice(0, 5).forEach(p => {
+    return sshuffle([...P], rnd).slice(0, n).map(p => {
       const ex = parseEx(p[1]), ok = ex.blanks[0];
       const wrong = sshuffle(pool.filter(o => !ok.includes(o)), rnd).slice(0, 3);
-      qs.push({ sec: 'part', head: 'Jaka partykuła pasuje w lukę?', q: `<span class="jp">${ex.parts.map(x => x.t !== undefined ? furi(x.t) : '<span class="blank">　</span>').join('')}</span><div class="muted small" style="margin-top:4px">${esc(p[2])}</div>`,
-        choices: [ok[0], ...wrong].map(o => `<span class="jp">${esc(o)}</span>`), expl: `${ok.join(' / ')} — ${PART_INFO[ok[0]] || ''}` });
+      return { sec: 'part', head: 'Jaka partykuła pasuje w lukę?', q: `<span class="jp">${ex.parts.map(x => x.t !== undefined ? furi(x.t) : '<span class="blank">　</span>').join('')}</span><div class="muted small" style="margin-top:4px">${esc(p[2])}</div>`,
+        choices: [ok[0], ...wrong].map(o => `<span class="jp">${esc(o)}</span>`), expl: `${ok.join(' / ')} — ${PART_INFO[ok[0]] || ''}` };
     });
-    return qs;
   }
+  // Test 2: gramatyka lekcji + partykuły (zdania z jedną luką).
+  function grammarTest(l) { return [...gramQ(l), ...partQs(l, 5, seeded(l * 104729))]; }
+  // Test 3: czytanie kanji i słuchanie (stały zestaw).
+  function readListenTest(l) {
+    const rnd = seeded(l * 31337), ws = lessonWords(l), r = readQs(ws, 6, rnd);
+    return [...r, ...listenQs(ws, 12 - r.length, rnd)];
+  }
+  // Test 4: zdania (stały zestaw).
+  function sentTest(l) { return sentQs(l, 10, seeded(l * 65537)); }
+  // Test losowy: wszystkiego po trochu, za każdym razem inne pytania.
+  function randomQs(ls, n) {
+    const rnd = Math.random, per = k => Math.ceil(k * n / 20) + 1;
+    const ws = WORDS.filter(w => ls.includes(w.l) && !w.own), lp = () => ls[Math.floor(rnd() * ls.length)];
+    const many = (f, k) => { const out = []; for (let i = 0; i < k * 3 && out.length < k; i++) out.push(...f(lp())); return out.slice(0, k); };
+    return shuffle([
+      ...vocabQs(ws, per(4), rnd), ...readQs(ws, per(3), rnd), ...listenQs(ws, per(3), rnd),
+      ...shuffle(ls.flatMap(l => sentQs(l, per(3), rnd))).slice(0, per(3)),
+      ...shuffle(ls.flatMap(l => gramQ(l, true))).slice(0, per(4)),
+      ...many(l => partQs(l, 1, rnd), per(3)),
+    ].filter((q, i, a) => a.findIndex(x => x.q === q.q) === i)).slice(0, n);
+  }
+  const TEST_NAME = { 1: 'słownictwo', 2: 'gramatyka i partykuły', 3: 'czytanie i słuchanie', 4: 'zdania', r: '🎲 test losowy' };
   function jlptTest(e) {
     const qs = [];
     e.parts.forEach(pt => pt.qs.forEach(([q, ch, order]) => qs.push({ sec: pt.sec, head: `${pt.title}　${pt.instr}`, sub: pt.pl, q: `<span class="jp">${jpText(q)}</span>`,
@@ -1235,11 +1288,16 @@
     const v = jaVoice();
     lines.forEach(([, s]) => { const u = new SpeechSynthesisUtterance(cleanJp(plainJp(furi(s)))); u.lang = 'ja-JP'; u.rate = 0.85; if (v) u.voice = v; speechSynthesis.speak(u); });
   }
-  let testS = null;
+  let testS = null, mixLs = null;
   function startTest(id) {
     let title, qs, pass = 80;
     if (id.startsWith('n5')) { const e = window.JLPT_N5.find(x => x.id === id); title = e.title; qs = jlptTest(e); pass = 60; }
-    else { const [, l, n] = id.match(/^l(\d+)-(\d)$/); title = `Lekcja ${l} · Test ${n}: ${n === '1' ? 'słownictwo' : 'gramatyka i partykuły'}`; qs = n === '1' ? vocabTest(+l) : grammarTest(+l); }
+    else if (id === 'mix') { title = `🎲 Test losowy · ${mixLs.length > 1 ? `lekcje ${mixLs[0]}–${mixLs[mixLs.length - 1]}` : `lekcja ${mixLs[0]}`}`; qs = randomQs(mixLs, 20); }
+    else {
+      const [, l, n] = id.match(/^l(\d+)-(\w)$/);
+      title = `Lekcja ${l} · ${n === 'r' ? '' : `Test ${n}: `}${TEST_NAME[n]}`;
+      qs = { 1: vocabTest, 2: grammarTest, 3: readListenTest, 4: sentTest, r: l2 => randomQs([l2], 15) }[n](+l);
+    }
     qs.forEach(q => { q.order = shuffle(q.choices.map((_, i) => i)); });
     testS = { id, title, qs, i: 0, picks: [], pass };
     testy();
@@ -1250,18 +1308,26 @@
     const res = (id, pass) => { const r = state.tests[id]; return r ? `<span class="tscore ${r.best >= pass ? 'ok' : ''}" title="ostatnio ${r.last}%">${r.best >= pass ? '✓ ' : ''}${r.best}%</span>` : '<span class="tscore none">—</span>'; };
     const ls = Object.keys(window.LESSON_GRAMMAR_Q || {}).map(Number).sort((a, b) => a - b);
     const n5 = window.JLPT_N5 || [];
+    const mix = state.settings.mixRange || [ls[0], ls[ls.length - 1]];
     view.innerHTML = `<div class="stack">
       <div class="card row"><div><h2 style="margin:0">Quiz ze słówek</h2><div class="muted small">Losowe pytania z wybranych lekcji, za każdym razem inne.</div></div><span class="sp"></span><a class="btn pri" href="#quiz">Otwórz quiz</a></div>
       <div class="card stack"><h2>Egzaminy próbne w stylu JLPT N5</h2>
         <div class="muted">Układ jak na prawdziwym egzaminie: 文字・語彙 (słownictwo), 文法 (gramatyka), 読解 (czytanie) i 聴解 (słuchanie — nagranie czyta głos przeglądarki). Pytania ułożyłem sam w stylu egzaminu, w zakresie lekcji 1–16; to nie są pytania z prawdziwego JLPT. Polecenia są po japońsku jak na egzaminie, pod nimi tłumaczenie.</div>
         ${n5.map(e => `<div class="row trow"><b>${esc(e.title)}</b><span class="muted small">${e.parts.reduce((a, p) => a + p.qs.length, 0)} pytań</span><span class="sp"></span>${res(e.id, 60)}<button class="btn pri" data-t="${e.id}">Start</button></div>`).join('')}
       </div>
+      <div class="card stack"><h2>🎲 Test losowy</h2>
+        <div class="muted">20 pytań wszystkiego po trochu: słówka, czytanie kanji, słuchanie, zdania, gramatyka i partykuły. Za każdym razem inne.</div>
+        <div class="row"><label class="muted small">od lekcji</label><select class="txt" id="mxa" style="width:auto">${ls.map(l => `<option ${l === mix[0] ? 'selected' : ''}>${l}</option>`).join('')}</select>
+          <label class="muted small">do</label><select class="txt" id="mxb" style="width:auto">${ls.map(l => `<option ${l === mix[1] ? 'selected' : ''}>${l}</option>`).join('')}</select>
+          <span class="sp"></span>${res('mix', 80)}<button class="btn pri" id="mxgo">Start</button></div>
+      </div>
       <div class="card stack"><h2>Testy z lekcji</h2>
-        <div class="muted">Dwa testy do każdej lekcji: <b>Test 1</b> — słownictwo (14 pytań), <b>Test 2</b> — gramatyka i partykuły (10 pytań). Pytania są zawsze te same, więc widać postęp między podejściami. Zaliczenie od 80%.</div>
+        <div class="muted">Do każdej lekcji: <b>Test 1</b> — słownictwo (14 pytań), <b>Test 2</b> — gramatyka i partykuły (10), <b>Test 3</b> — czytanie kanji i słuchanie (12), <b>Test 4</b> — zdania z przykładów (10). Pytania w testach 1–4 są zawsze te same, więc widać postęp między podejściami. <b>🎲 Losowy</b> (15 pytań) za każdym razem losuje nowe, także z dodatkowych pytań z gramatyki. Zaliczenie od 80%.</div>
         <div class="tgrid">${ls.map(l => `<div class="tl"><b>Lekcja ${l}</b>
-          <div class="row"><button class="btn" data-t="l${l}-1">Test 1 · słówka</button><span class="sp"></span>${res(`l${l}-1`, 80)}</div>
-          <div class="row"><button class="btn" data-t="l${l}-2">Test 2 · gramatyka</button><span class="sp"></span>${res(`l${l}-2`, 80)}</div></div>`).join('')}</div>
+          ${[1, 2, 3, 4, 'r'].map(n => `<div class="row"><button class="btn" data-t="l${l}-${n}">${n === 'r' ? '🎲 Losowy' : `Test ${n} · ${['słówka', 'gramatyka', 'czytanie i słuch', 'zdania'][n - 1]}`}</button><span class="sp"></span>${res(`l${l}-${n}`, 80)}</div>`).join('')}</div>`).join('')}</div>
       </div></div>`;
+    const mxSel = () => { const a = +$('#mxa').value, b = +$('#mxb').value; return ls.filter(l => l >= Math.min(a, b) && l <= Math.max(a, b)); };
+    $('#mxgo').onclick = () => { mixLs = mxSel(); state.settings.mixRange = [mixLs[0], mixLs[mixLs.length - 1]]; save(); startTest('mix'); };
     view.querySelectorAll('[data-t]').forEach(b => b.onclick = () => startTest(b.dataset.t));
   }
   function testRun() {
@@ -1284,6 +1350,7 @@
     $('#tstop').onclick = () => { if (t.practice) { testS = null; return gramatyka(); } if (confirm('Przerwać test? Wynik nie zostanie zapisany.')) { testS = null; testy(); } };
     if (q.listen) $('#tplay').onclick = () => sayLines(q.listen);
     if (q.say) $('#tsay').onclick = () => speak(q.say);
+    if (q.auto && !ans) setTimeout(() => speak(q.say), 150);
     if (ans) { const b = $('#tnext'); b.focus(); b.onclick = () => { t.i++; testRun(); window.scrollTo(0, 0); }; return; }
     view.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const c = +b.dataset.c; t.picks[t.i] = c; chime(c === 0); testRun(); });
   }
